@@ -1,0 +1,74 @@
+host d4054, job 12303034, seed 0, started Tue Dec  1 05:27:50 PM EST 2026
+name, memory.total [MiB]
+NVIDIA H200, 143771 MiB
+train: 1994 of 2004 sentences have SHuBERT features
+val: 298 of 299 sentences have SHuBERT features
+Loading weights:   0%|          | 0/172 [00:00<?, ?it/s]Loading weights: 100%|██████████| 172/172 [00:00<00:00, 47377.70it/s]
+[transformers] The tied weights mapping and config for this model specifies to tie shared.weight to lm_head.weight, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+/scratch/corrigan.pas/ASL-Live-Video-Translation/.venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:900.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+train 1994 / val 298 sentences on cuda; google/byt5-small, 301M parameters
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1085.04it/s]
+epoch 1: train loss 4.071, val loss 3.183
+epoch 2: train loss 3.308, val loss 3.349
+epoch 3: train loss 3.204, val loss 2.730
+epoch 4: train loss 3.144, val loss 2.662
+epoch 5: train loss 3.095, val loss 2.629
+epoch 6: train loss 3.061, val loss 2.654
+epoch 7: train loss 3.027, val loss 2.635
+epoch 8: train loss 3.004, val loss 2.605
+epoch 9: train loss 2.994, val loss 2.605
+epoch 10: train loss 2.964, val loss 2.586
+epoch 11: train loss 2.950, val loss 2.581
+epoch 12: train loss 2.936, val loss 2.556
+epoch 13: train loss 2.929, val loss 2.543
+epoch 14: train loss 2.910, val loss 2.545
+epoch 15: train loss 2.900, val loss 2.545
+{
+  "time": "2026-12-01T22:34:40+00:00",
+  "approach": "DEEP",
+  "source": "shubert",
+  "decoder": "google/byt5-small",
+  "smoke": false,
+  "overfit": null,
+  "seed": 0,
+  "split": "val",
+  "n_train": 1994,
+  "n_eval": 298,
+  "decoder_dropout": 0.3,
+  "best_epoch": 13,
+  "val_loss": 2.5434,
+  "bleu": 1.0,
+  "mean_confidence": 0.5287,
+  "fusion_weights": [
+    0.0892,
+    0.0787,
+    0.0752,
+    0.078,
+    0.0789,
+    0.0903,
+    0.087,
+    0.085,
+    0.0846,
+    0.0828,
+    0.0852,
+    0.0851
+  ],
+  "commit": "e3f5f3dee800914d0ef624b432bb13fe8377a29c",
+  "dirty": true,
+  "config_sha256": "c37ae711c402923a79823e6a1539eaeb8e07a000c470b1e78ab4b72566dca308",
+  "features_sha256": "acb7d5800526e7387dbac4248f483cf813fc97d8791372252bb0f97179544e57",
+  "device": "cuda",
+  "hardware": "Linux-5.14.0-362.13.1.el9_3.x86_64-x86_64-with-glibc2.34 x86_64",
+  "torch": "2.11.0+cu128",
+  "minutes": 6.62
+}
+  ref: i call it painting the wall
+  hyp: so we're going to do it and then the other side
+  ref: so we're going to go up and down let's switch hands down and up down and up
+  hyp: and then you can see it in the ball
+  ref: now together you're going to go opposite
+  hyp: so we're going to do it and then the other side
+Warning: uncommitted changes at start; commit before logging a result you will report.
+finished Tue Dec  1 05:34:42 PM EST 2026
