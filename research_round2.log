@@ -1,0 +1,25 @@
+=== r2_full_base_aug 04:12 ===
+r2_full_base_aug: 24298 train / 260 val, 5.7M params, in_dim 201, on cuda
+epoch 1: train loss 5.991
+epoch 2: train loss 5.295 | val loss 5.278 BLEU 2.10 chrF 17.6 distinct 0.23 (best @ 2)
+epoch 3: train loss 5.106
+epoch 4: train loss 4.970 | val loss 5.184 BLEU 0.71 chrF 13.4 distinct 0.28 (best @ 2)
+epoch 5: train loss 4.853
+epoch 6: train loss 4.752 | val loss 5.140 BLEU 0.98 chrF 15.7 distinct 0.45 (best @ 2)
+epoch 7: train loss 4.660
+epoch 8: train loss 4.574 | val loss 5.210 BLEU 0.95 chrF 14.4 distinct 0.58 (best @ 2)
+epoch 9: train loss 4.498
+epoch 10: train loss 4.422 | val loss 5.258 BLEU 0.48 chrF 16.2 distinct 0.84 (best @ 2)
+epoch 11: train loss 4.353
+epoch 12: train loss 4.284 | val loss 5.276 BLEU 1.14 chrF 16.4 distinct 0.90 (best @ 2)
+epoch 13: train loss 4.221
+epoch 14: train loss 4.161 | val loss 5.343 BLEU 1.11 chrF 17.3 distinct 0.91 (best @ 2)
+early stop at epoch 14
+RESULT r2_full_base_aug openpose seed 0: val BLEU 2.34 chrF 18.4 BLEU-1 16.7 (greedy 2.10, best epoch 2)
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so you want to make sure that you can see if you are going to be able to be a little bit of <unk> and you don't want to get a <unk> or you can use the <unk>
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so you want to make sure that you can see that you are going to be able to be a little bit of <unk>
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so you want to make sure that you can see that you have a little bit of <unk>
+=== r2_full_t5s_aug 04:43 ===

@@ -10,6 +10,13 @@ Real-time ASL-to-text translation from webcam video (CS6170 capstone).
 
 - `uv run python -m asl_translate.data annotations` fetches How2Sign annotations
 - `uv run python -m asl_translate.eda` writes `reports/eda/`
+- `uv run python -m asl_translate.models.train --approach BASELINE --subset sports --pose_estimator rtmw --device cuda` trains BASELINE on a `sports_*` subset
+- `uv run python -m asl_translate.models.research --name NAME [variant flags]` one research run (encoders gru/transformer/mla, scratch or pretrained HF decoder, `--augment`, `--beam`, `--min_distinct`); `--retrieval` scores grounding; `./research_final.sh` reproduces the final comparison
+- `uv run python -m asl_translate.models.research_report` writes `reports/research/final_report.md`
+- `uv run python -m asl_translate.models.export --name RUN --source mediapipe` writes `models/BASELINE_PLUS/<source>/model.pt` in the demo branch's checkpoint format (`models.infer.Translator`); research weights are `research.pt`
+- Pretrain on the full set, then fine-tune: `--data full --source openpose --layout mediapipe --ce 0 --nce 1 --select last`, then `--source mediapipe --vocab openpose --init models/research/<pretrain>/openpose/seed_0/research.pt` (see `research_pretrain.sh`)
+- `uv run python -m asl_translate.keypoints download|convert` builds the full-dataset `openpose` source from How2Sign's own keypoints
+- `uv run python -m asl_translate.models.wordspot train --device cuda --seeds 0 1 2` trains the pose→word spotter (~4 min on GPU; weak sentence-level labels, LSE pooling over time); `report` writes `reports/wordspot/`; `live --words technique,body,help` is the webcam demo (SPACE records a clip, idle scores the last 3 s)
 - `uv run python -m asl_translate.samples` shows aligned validation excerpts and their MediaPipe landmarks in `reports/samples/` (git-ignored: signers' faces)
 
 ## Layout
@@ -21,5 +28,6 @@ Real-time ASL-to-text translation from webcam video (CS6170 capstone).
 
 ## Notes
 - The HMM fallback in the Experiment Card is dropped. The three architectures are CLASSICAL (RNN decoder), BASELINE (transformer decoder) and DEEP.
-- Dev machine: Windows 11, RTX 3080. PyTorch is not yet a dependency; add it with the CUDA index when the model work starts.
+- Dev machine: Windows 11, RTX 3080. PyTorch comes from the cu128 index (`pyproject.toml`); run one GPU job at a time, since two or more overflow the 10 GB card and slow to a crawl.
+- On the sports subset one fixed sentence scores ~2 val BLEU, so always report that floor, chrF, distinct-output share and retrieval next to BLEU.
 - System Python is 3.14, which MediaPipe/PyTorch don't support. Always go through `uv run`.

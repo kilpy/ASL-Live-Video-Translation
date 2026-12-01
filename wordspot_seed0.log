@@ -1,0 +1,3 @@
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|##########| 8/8 [00:00<00:00, 245.14it/s]
+455 words (>= 15 train clips); clips train/val/test [4080, 315, 366]
+seed 0 ep   1 loss 0.0592 val mAUROC 0.5362 [1.8 min]

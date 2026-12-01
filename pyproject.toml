@@ -14,6 +14,8 @@ dependencies = [
     "huggingface-hub>=2.4.0",
     "torch",
     "sacrebleu",
+    "transformers>=5.24.0",
+    "sentencepiece>=0.2.3",
 ]
 
 [dependency-groups]
@@ -44,5 +46,11 @@ src = ["src", "tests"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
 [tool.uv.sources]
+torch = { index = "pytorch-cu128" }
 easy-vitpose = { git = "https://github.com/JunkyByte/easy_ViTPose.git", rev = "bb9860359e55b099a507c8000e360d48a27cc36d" }

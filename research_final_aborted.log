@@ -1,0 +1,62 @@
+=== final mediapipe seed 0 05:57 ===
+final: 4080 train / 315 val, 5.5M params, in_dim 101, on cuda
+epoch 1: train loss 7.391
+epoch 2: train loss 6.122
+epoch 3: train loss 5.687
+epoch 4: train loss 5.431
+epoch 5: train loss 5.240 | val loss 5.612 BLEU 1.79 chrF 15.0 distinct 0.06 (best @ 5)
+epoch 6: train loss 5.066
+epoch 7: train loss 4.909
+epoch 8: train loss 4.755
+epoch 9: train loss 4.615
+epoch 10: train loss 4.476 | val loss 5.632 BLEU 1.45 chrF 19.9 distinct 0.75 (best @ 5)
+epoch 11: train loss 4.343
+epoch 12: train loss 4.220
+epoch 13: train loss 4.096
+epoch 14: train loss 3.978
+epoch 15: train loss 3.862 | val loss 5.837 BLEU 1.58 chrF 19.3 distinct 0.86 (best @ 5)
+epoch 16: train loss 3.751
+epoch 17: train loss 3.648
+epoch 18: train loss 3.544
+epoch 19: train loss 3.445
+epoch 20: train loss 3.350 | val loss 6.123 BLEU 1.16 chrF 19.6 distinct 0.93 (best @ 5)
+epoch 21: train loss 3.258
+epoch 22: train loss 3.170
+epoch 23: train loss 3.085
+epoch 24: train loss 3.003
+epoch 25: train loss 2.925 | val loss 6.428 BLEU 1.57 chrF 20.4 distinct 0.97 (best @ 5)
+epoch 26: train loss 2.855
+epoch 27: train loss 2.789
+epoch 28: train loss 2.722
+epoch 29: train loss 2.658
+epoch 30: train loss 2.599 | val loss 6.728 BLEU 1.14 chrF 20.3 distinct 0.95 (best @ 5)
+epoch 31: train loss 2.542
+epoch 32: train loss 2.488
+epoch 33: train loss 2.440
+epoch 34: train loss 2.394
+epoch 35: train loss 2.351 | val loss 6.957 BLEU 0.87 chrF 20.7 distinct 0.92 (best @ 5)
+early stop at epoch 35
+RESULT final mediapipe seed 0: val BLEU 1.62 chrF 16.6 BLEU-1 17.6 (greedy 1.79, best epoch 5) | TEST BLEU 1.95 chrF 16.3
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so if you're going to be a little bit of the ball is going to have to be able to be talking about how to do is a lot of the board
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you want to make sure that you have a little bit of the ball
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so if you're going to be a little bit of the ball
+=== final_base mediapipe seed 0 06:02 ===
+final_base: 4080 train / 315 val, 5.5M params, in_dim 101, on cuda
+epoch 1: train loss 7.391
+epoch 2: train loss 6.121
+epoch 3: train loss 5.687
+epoch 4: train loss 5.431
+epoch 5: train loss 5.238 | val loss 5.615 BLEU 1.82 chrF 13.8 distinct 0.07 (best @ 5)
+epoch 6: train loss 5.067
+epoch 7: train loss 4.904
+epoch 8: train loss 4.749
+epoch 9: train loss 4.609
+epoch 10: train loss 4.468 | val loss 5.638 BLEU 1.49 chrF 18.6 distinct 0.67 (best @ 5)
+epoch 11: train loss 4.331
+epoch 12: train loss 4.205
+epoch 13: train loss 4.082
+epoch 14: train loss 3.963
+epoch 15: train loss 3.847 | val loss 5.833 BLEU 1.58 chrF 18.3 distinct 0.88 (best @ 5)

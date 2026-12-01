@@ -1,0 +1,1186 @@
+
+[1/12] sports_mediapipe seed 0 (attempt 1) at 01:29
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.488
+epoch 2: train loss 5.774
+epoch 3: train loss 5.483
+epoch 4: train loss 5.278
+epoch 5: train loss 5.100 | val BLEU 1.04 (best 1.04 @ 5)
+epoch 6: train loss 4.936
+epoch 7: train loss 4.782
+epoch 8: train loss 4.638
+epoch 9: train loss 4.498
+epoch 10: train loss 4.364 | val BLEU 2.41 (best 2.41 @ 10)
+epoch 11: train loss 4.233
+epoch 12: train loss 4.108
+epoch 13: train loss 3.984
+epoch 14: train loss 3.867
+epoch 15: train loss 3.751 | val BLEU 1.43 (best 2.41 @ 10)
+epoch 16: train loss 3.638
+epoch 17: train loss 3.533
+epoch 18: train loss 3.430
+epoch 19: train loss 3.326
+epoch 20: train loss 3.234 | val BLEU 1.53 (best 2.41 @ 10)
+epoch 21: train loss 3.146
+epoch 22: train loss 3.058
+epoch 23: train loss 2.976
+epoch 24: train loss 2.896
+epoch 25: train loss 2.822 | val BLEU 1.17 (best 2.41 @ 10)
+epoch 26: train loss 2.750
+epoch 27: train loss 2.680
+epoch 28: train loss 2.618
+epoch 29: train loss 2.555
+epoch 30: train loss 2.498 | val BLEU 1.21 (best 2.41 @ 10)
+epoch 31: train loss 2.444
+epoch 32: train loss 2.398
+epoch 33: train loss 2.351
+epoch 34: train loss 2.307
+epoch 35: train loss 2.264 | val BLEU 1.00 (best 2.41 @ 10)
+epoch 36: train loss 2.226
+epoch 37: train loss 2.189
+epoch 38: train loss 2.154
+epoch 39: train loss 2.119
+epoch 40: train loss 2.087 | val BLEU 1.33 (best 2.41 @ 10)
+epoch 41: train loss 2.061
+epoch 42: train loss 2.035
+epoch 43: train loss 2.013
+epoch 44: train loss 1.985
+epoch 45: train loss 1.963 | val BLEU 1.00 (best 2.41 @ 10)
+epoch 46: train loss 1.942
+epoch 47: train loss 1.921
+epoch 48: train loss 1.903
+epoch 49: train loss 1.881
+epoch 50: train loss 1.867 | val BLEU 0.78 (best 2.41 @ 10)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T06:34:06+00:00",
+  "approach": "BASELINE",
+  "source": "mediapipe",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 50,
+  "best_epoch": 10,
+  "seed": 0,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 2.41,
+  "mean_confidence": 0.2067,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "467282589119a4474f57c3d278b5749fa1e131dd97f347537d39d77d33e496bd",
+  "data": [
+    "processed/sports/landmarks/train",
+    "processed/sports/landmarks/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 4.73
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so if you want to make sure that you have a ball or you can get a lot of people you want to make sure that you can do a lot of a lot of times the ball or the ball so you have a lot of a lot of people have a lot of time you can do a lot of
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you want to make sure that you have a ball or you can get a lot of people you want to make sure that you can do a lot of a lot of time
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: hi my name is scott and i'm going to talk about the nose of the water
+Warning: uncommitted changes at start; commit before logging a result you will report.
+run failed with exit code 3221226505
+
+[1/12] sports_mediapipe seed 0 (attempt 2) at 01:34
+===== relaunch 01:34 =====
+[1/12] sports_mediapipe seed 0: already done
+
+[2/12] sports_mediapipe seed 1 (attempt 1) at 01:34
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.449
+epoch 2: train loss 5.732
+epoch 3: train loss 5.463
+epoch 4: train loss 5.268
+epoch 5: train loss 5.095 | val BLEU 0.86 (best 0.86 @ 5)
+epoch 6: train loss 4.935
+epoch 7: train loss 4.782
+epoch 8: train loss 4.631
+epoch 9: train loss 4.496
+epoch 10: train loss 4.357 | val BLEU 1.62 (best 1.62 @ 10)
+epoch 11: train loss 4.226
+epoch 12: train loss 4.098
+epoch 13: train loss 3.978
+epoch 14: train loss 3.858
+epoch 15: train loss 3.743 | val BLEU 1.81 (best 1.81 @ 15)
+epoch 16: train loss 3.630
+epoch 17: train loss 3.528
+epoch 18: train loss 3.424
+epoch 19: train loss 3.322
+epoch 20: train loss 3.227 | val BLEU 1.83 (best 1.83 @ 20)
+epoch 21: train loss 3.137
+epoch 22: train loss 3.047
+epoch 23: train loss 2.967
+epoch 24: train loss 2.892
+epoch 25: train loss 2.813 | val BLEU 1.84 (best 1.84 @ 25)
+epoch 26: train loss 2.747
+epoch 27: train loss 2.673
+epoch 28: train loss 2.615
+epoch 29: train loss 2.552
+epoch 30: train loss 2.497 | val BLEU 1.31 (best 1.84 @ 25)
+epoch 31: train loss 2.443
+epoch 32: train loss 2.395
+epoch 33: train loss 2.346
+epoch 34: train loss 2.305
+epoch 35: train loss 2.261 | val BLEU 1.27 (best 1.84 @ 25)
+epoch 36: train loss 2.224
+epoch 37: train loss 2.187
+epoch 38: train loss 2.151
+epoch 39: train loss 2.120
+epoch 40: train loss 2.090 | val BLEU 1.07 (best 1.84 @ 25)
+epoch 41: train loss 2.060
+epoch 42: train loss 2.040
+epoch 43: train loss 2.008
+epoch 44: train loss 1.988
+epoch 45: train loss 1.964 | val BLEU 0.98 (best 1.84 @ 25)
+epoch 46: train loss 1.944
+epoch 47: train loss 1.920
+epoch 48: train loss 1.900
+epoch 49: train loss 1.883
+epoch 50: train loss 1.865 | val BLEU 1.11 (best 1.84 @ 25)
+epoch 51: train loss 1.850
+epoch 52: train loss 1.832
+epoch 53: train loss 1.816
+epoch 54: train loss 1.800
+epoch 55: train loss 1.784 | val BLEU 0.95 (best 1.84 @ 25)
+epoch 56: train loss 1.771
+epoch 57: train loss 1.758
+epoch 58: train loss 1.744
+epoch 59: train loss 1.731
+epoch 60: train loss 1.718 | val BLEU 0.99 (best 1.84 @ 25)
+epoch 61: train loss 1.706
+epoch 62: train loss 1.695
+epoch 63: train loss 1.681
+epoch 64: train loss 1.672
+epoch 65: train loss 1.660 | val BLEU 1.12 (best 1.84 @ 25)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T06:40:58+00:00",
+  "approach": "BASELINE",
+  "source": "mediapipe",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 65,
+  "best_epoch": 25,
+  "seed": 1,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.84,
+  "mean_confidence": 0.3113,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "467282589119a4474f57c3d278b5749fa1e131dd97f347537d39d77d33e496bd",
+  "data": [
+    "processed/sports/landmarks/train",
+    "processed/sports/landmarks/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 6.29
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so if you can hit a nail that means that you can do the ball with a little bit in the ball go and hit the ball and you know it off and make the ball in the ball in the morning you can be able to get it or to listen to put it just serrate it on the ball it
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so the main thing to the line and now we do is going to help me demonstrate with the line and also be in the offense
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: hi my name is ashley ludman from seaside yoga and i'm here to talk to you about becoming yoga certified so that you can hit a 3 5 yards or a yoga
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[3/12] sports_mediapipe seed 2 (attempt 1) at 01:40
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.484
+epoch 2: train loss 5.758
+epoch 3: train loss 5.478
+epoch 4: train loss 5.281
+epoch 5: train loss 5.113 | val BLEU 1.18 (best 1.18 @ 5)
+epoch 6: train loss 4.949
+epoch 7: train loss 4.791
+epoch 8: train loss 4.646
+epoch 9: train loss 4.504
+epoch 10: train loss 4.366 | val BLEU 1.00 (best 1.18 @ 5)
+epoch 11: train loss 4.235
+epoch 12: train loss 4.108
+epoch 13: train loss 3.986
+epoch 14: train loss 3.864
+epoch 15: train loss 3.751 | val BLEU 0.77 (best 1.18 @ 5)
+epoch 16: train loss 3.640
+epoch 17: train loss 3.530
+epoch 18: train loss 3.427
+epoch 19: train loss 3.328
+epoch 20: train loss 3.233 | val BLEU 1.43 (best 1.43 @ 20)
+epoch 21: train loss 3.138
+epoch 22: train loss 3.051
+epoch 23: train loss 2.968
+epoch 24: train loss 2.889
+epoch 25: train loss 2.813 | val BLEU 1.81 (best 1.81 @ 25)
+epoch 26: train loss 2.740
+epoch 27: train loss 2.670
+epoch 28: train loss 2.608
+epoch 29: train loss 2.549
+epoch 30: train loss 2.492 | val BLEU 1.57 (best 1.81 @ 25)
+epoch 31: train loss 2.440
+epoch 32: train loss 2.387
+epoch 33: train loss 2.341
+epoch 34: train loss 2.292
+epoch 35: train loss 2.251 | val BLEU 1.33 (best 1.81 @ 25)
+epoch 36: train loss 2.215
+epoch 37: train loss 2.179
+epoch 38: train loss 2.146
+epoch 39: train loss 2.112
+epoch 40: train loss 2.082 | val BLEU 1.57 (best 1.81 @ 25)
+epoch 41: train loss 2.057
+epoch 42: train loss 2.028
+epoch 43: train loss 2.006
+epoch 44: train loss 1.977
+epoch 45: train loss 1.958 | val BLEU 1.30 (best 1.81 @ 25)
+epoch 46: train loss 1.936
+epoch 47: train loss 1.913
+epoch 48: train loss 1.889
+epoch 49: train loss 1.875
+epoch 50: train loss 1.857 | val BLEU 1.26 (best 1.81 @ 25)
+epoch 51: train loss 1.837
+epoch 52: train loss 1.824
+epoch 53: train loss 1.805
+epoch 54: train loss 1.790
+epoch 55: train loss 1.778 | val BLEU 0.85 (best 1.81 @ 25)
+epoch 56: train loss 1.763
+epoch 57: train loss 1.751
+epoch 58: train loss 1.733
+epoch 59: train loss 1.724
+epoch 60: train loss 1.711 | val BLEU 0.98 (best 1.81 @ 25)
+epoch 61: train loss 1.697
+epoch 62: train loss 1.684
+epoch 63: train loss 1.675
+epoch 64: train loss 1.664
+epoch 65: train loss 1.656 | val BLEU 0.52 (best 1.81 @ 25)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T06:46:52+00:00",
+  "approach": "BASELINE",
+  "source": "mediapipe",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 65,
+  "best_epoch": 25,
+  "seed": 2,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.81,
+  "mean_confidence": 0.3033,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "467282589119a4474f57c3d278b5749fa1e131dd97f347537d39d77d33e496bd",
+  "data": [
+    "processed/sports/landmarks/train",
+    "processed/sports/landmarks/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 5.82
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so the first responsibility of the movements of the court is to get burnt and hasn't before the ball in the court or to do this will help the ball comes in the game of the piste
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so you can see i'm tracing a good form or a person that you can do a lot of practice over the proper golf balls and i can see a lot of the water and that's how quickly you see
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: hi this is sean hobson and what we're talking about right now is the proper mechanics to the proper time to the proper golf ball
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[4/12] sports_vitpose seed 0 (attempt 1) at 01:46
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.503
+epoch 2: train loss 5.781
+epoch 3: train loss 5.485
+epoch 4: train loss 5.285
+epoch 5: train loss 5.116 | val BLEU 0.81 (best 0.81 @ 5)
+epoch 6: train loss 4.960
+epoch 7: train loss 4.810
+epoch 8: train loss 4.672
+epoch 9: train loss 4.535
+epoch 10: train loss 4.403 | val BLEU 1.56 (best 1.56 @ 10)
+epoch 11: train loss 4.276
+epoch 12: train loss 4.153
+epoch 13: train loss 4.034
+epoch 14: train loss 3.911
+epoch 15: train loss 3.801 | val BLEU 1.53 (best 1.56 @ 10)
+epoch 16: train loss 3.695
+epoch 17: train loss 3.586
+epoch 18: train loss 3.483
+epoch 19: train loss 3.376
+epoch 20: train loss 3.284 | val BLEU 1.79 (best 1.79 @ 20)
+epoch 21: train loss 3.189
+epoch 22: train loss 3.106
+epoch 23: train loss 3.017
+epoch 24: train loss 2.934
+epoch 25: train loss 2.857 | val BLEU 1.63 (best 1.79 @ 20)
+epoch 26: train loss 2.781
+epoch 27: train loss 2.710
+epoch 28: train loss 2.645
+epoch 29: train loss 2.582
+epoch 30: train loss 2.525 | val BLEU 1.01 (best 1.79 @ 20)
+epoch 31: train loss 2.465
+epoch 32: train loss 2.414
+epoch 33: train loss 2.363
+epoch 34: train loss 2.312
+epoch 35: train loss 2.274 | val BLEU 1.16 (best 1.79 @ 20)
+epoch 36: train loss 2.239
+epoch 37: train loss 2.194
+epoch 38: train loss 2.155
+epoch 39: train loss 2.121
+epoch 40: train loss 2.090 | val BLEU 1.36 (best 1.79 @ 20)
+epoch 41: train loss 2.060
+epoch 42: train loss 2.034
+epoch 43: train loss 2.007
+epoch 44: train loss 1.981
+epoch 45: train loss 1.956 | val BLEU 0.93 (best 1.79 @ 20)
+epoch 46: train loss 1.932
+epoch 47: train loss 1.916
+epoch 48: train loss 1.893
+epoch 49: train loss 1.872
+epoch 50: train loss 1.853 | val BLEU 1.21 (best 1.79 @ 20)
+epoch 51: train loss 1.837
+epoch 52: train loss 1.821
+epoch 53: train loss 1.805
+epoch 54: train loss 1.784
+epoch 55: train loss 1.772 | val BLEU 0.88 (best 1.79 @ 20)
+epoch 56: train loss 1.759
+epoch 57: train loss 1.746
+epoch 58: train loss 1.729
+epoch 59: train loss 1.716
+epoch 60: train loss 1.705 | val BLEU 1.19 (best 1.79 @ 20)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T06:52:57+00:00",
+  "approach": "BASELINE",
+  "source": "vitpose",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 60,
+  "best_epoch": 20,
+  "seed": 0,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.79,
+  "mean_confidence": 0.2746,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "a8643af33ba398cf957c1fb5df3f34079cad4750a00f7f2d833e104fa0895c4f",
+  "data": [
+    "processed/sports/landmarks/vitpose/train",
+    "processed/sports/landmarks/vitpose/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 5.96
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so what we're going to do is we're going to want to talk about a basic skills of basketball in the sand is the proper type of different ways and meditate like a lot of basketball and a lot of different ways to get a lot of different ways and i have a good store to get a lot of the boards
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you want to make sure that you have a little bit of a nice grip
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so the last phase is a very important that you can do it
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[5/12] sports_vitpose seed 1 (attempt 1) at 01:52
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.497
+epoch 2: train loss 5.776
+epoch 3: train loss 5.483
+epoch 4: train loss 5.282
+epoch 5: train loss 5.108 | val BLEU 1.82 (best 1.82 @ 5)
+epoch 6: train loss 4.952
+epoch 7: train loss 4.802
+epoch 8: train loss 4.658
+epoch 9: train loss 4.523
+epoch 10: train loss 4.391 | val BLEU 1.83 (best 1.83 @ 10)
+epoch 11: train loss 4.263
+epoch 12: train loss 4.139
+epoch 13: train loss 4.016
+epoch 14: train loss 3.898
+epoch 15: train loss 3.783 | val BLEU 1.77 (best 1.83 @ 10)
+epoch 16: train loss 3.677
+epoch 17: train loss 3.572
+epoch 18: train loss 3.467
+epoch 19: train loss 3.366
+epoch 20: train loss 3.269 | val BLEU 1.43 (best 1.83 @ 10)
+epoch 21: train loss 3.181
+epoch 22: train loss 3.086
+epoch 23: train loss 3.001
+epoch 24: train loss 2.922
+epoch 25: train loss 2.842 | val BLEU 1.79 (best 1.83 @ 10)
+epoch 26: train loss 2.771
+epoch 27: train loss 2.700
+epoch 28: train loss 2.634
+epoch 29: train loss 2.570
+epoch 30: train loss 2.511 | val BLEU 1.24 (best 1.83 @ 10)
+epoch 31: train loss 2.459
+epoch 32: train loss 2.406
+epoch 33: train loss 2.349
+epoch 34: train loss 2.307
+epoch 35: train loss 2.267 | val BLEU 1.42 (best 1.83 @ 10)
+epoch 36: train loss 2.221
+epoch 37: train loss 2.186
+epoch 38: train loss 2.147
+epoch 39: train loss 2.115
+epoch 40: train loss 2.088 | val BLEU 0.92 (best 1.83 @ 10)
+epoch 41: train loss 2.051
+epoch 42: train loss 2.024
+epoch 43: train loss 1.997
+epoch 44: train loss 1.975
+epoch 45: train loss 1.952 | val BLEU 0.59 (best 1.83 @ 10)
+epoch 46: train loss 1.931
+epoch 47: train loss 1.909
+epoch 48: train loss 1.894
+epoch 49: train loss 1.871
+epoch 50: train loss 1.854 | val BLEU 1.03 (best 1.83 @ 10)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T06:57:41+00:00",
+  "approach": "BASELINE",
+  "source": "vitpose",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 50,
+  "best_epoch": 10,
+  "seed": 1,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.83,
+  "mean_confidence": 0.1836,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "a8643af33ba398cf957c1fb5df3f34079cad4750a00f7f2d833e104fa0895c4f",
+  "data": [
+    "processed/sports/landmarks/vitpose/train",
+    "processed/sports/landmarks/vitpose/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 4.64
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so you want to make sure that you have a lot of different types of things that you can do a lot of people get a lot of people on the water and you are going to get a lot of different types of people to get out of different ways to be able to get that you are in the ball
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you have a lot of times in a lot of people are throwing to make sure that you are trying to do this is going to get a lot of time with the glove
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so if you have a lot of time you can use a lot of time and then you can do a lot of time
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[6/12] sports_vitpose seed 2 (attempt 1) at 01:57
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.506
+epoch 2: train loss 5.779
+epoch 3: train loss 5.489
+epoch 4: train loss 5.290
+epoch 5: train loss 5.121 | val BLEU 1.43 (best 1.43 @ 5)
+epoch 6: train loss 4.960
+epoch 7: train loss 4.808
+epoch 8: train loss 4.665
+epoch 9: train loss 4.529
+epoch 10: train loss 4.399 | val BLEU 1.71 (best 1.71 @ 10)
+epoch 11: train loss 4.273
+epoch 12: train loss 4.147
+epoch 13: train loss 4.030
+epoch 14: train loss 3.912
+epoch 15: train loss 3.799 | val BLEU 1.33 (best 1.71 @ 10)
+epoch 16: train loss 3.689
+epoch 17: train loss 3.579
+epoch 18: train loss 3.479
+epoch 19: train loss 3.379
+epoch 20: train loss 3.279 | val BLEU 1.14 (best 1.71 @ 10)
+epoch 21: train loss 3.190
+epoch 22: train loss 3.098
+epoch 23: train loss 3.016
+epoch 24: train loss 2.938
+epoch 25: train loss 2.859 | val BLEU 1.05 (best 1.71 @ 10)
+epoch 26: train loss 2.785
+epoch 27: train loss 2.717
+epoch 28: train loss 2.654
+epoch 29: train loss 2.593
+epoch 30: train loss 2.530 | val BLEU 1.24 (best 1.71 @ 10)
+epoch 31: train loss 2.473
+epoch 32: train loss 2.425
+epoch 33: train loss 2.373
+epoch 34: train loss 2.325
+epoch 35: train loss 2.284 | val BLEU 1.08 (best 1.71 @ 10)
+epoch 36: train loss 2.249
+epoch 37: train loss 2.208
+epoch 38: train loss 2.171
+epoch 39: train loss 2.136
+epoch 40: train loss 2.100 | val BLEU 1.29 (best 1.71 @ 10)
+epoch 41: train loss 2.076
+epoch 42: train loss 2.047
+epoch 43: train loss 2.024
+epoch 44: train loss 1.995
+epoch 45: train loss 1.974 | val BLEU 0.89 (best 1.71 @ 10)
+epoch 46: train loss 1.952
+epoch 47: train loss 1.930
+epoch 48: train loss 1.911
+epoch 49: train loss 1.889
+epoch 50: train loss 1.874 | val BLEU 1.01 (best 1.71 @ 10)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T07:02:23+00:00",
+  "approach": "BASELINE",
+  "source": "vitpose",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 50,
+  "best_epoch": 10,
+  "seed": 2,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.71,
+  "mean_confidence": 0.2085,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "a8643af33ba398cf957c1fb5df3f34079cad4750a00f7f2d833e104fa0895c4f",
+  "data": [
+    "processed/sports/landmarks/vitpose/train",
+    "processed/sports/landmarks/vitpose/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 4.59
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so you want to make sure that you can see that you can get out of the sand and you can see that you get a lot of times and you can see that you can do in the ball and not going to be able to get in the ball in the ball and then you have to get the ball
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so you want to make sure that you can see that you can see that you can see that you can see in a good way to get a good shooter
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so you want to make sure that you can see that you can see that you can see that you can see in a good way to get a good shooter
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[7/12] sports_rtmw seed 0 (attempt 1) at 02:02
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.502
+epoch 2: train loss 5.782
+epoch 3: train loss 5.485
+epoch 4: train loss 5.283
+epoch 5: train loss 5.115 | val BLEU 0.93 (best 0.93 @ 5)
+epoch 6: train loss 4.958
+epoch 7: train loss 4.807
+epoch 8: train loss 4.668
+epoch 9: train loss 4.531
+epoch 10: train loss 4.398 | val BLEU 1.83 (best 1.83 @ 10)
+epoch 11: train loss 4.270
+epoch 12: train loss 4.147
+epoch 13: train loss 4.027
+epoch 14: train loss 3.905
+epoch 15: train loss 3.793 | val BLEU 1.18 (best 1.83 @ 10)
+epoch 16: train loss 3.689
+epoch 17: train loss 3.578
+epoch 18: train loss 3.475
+epoch 19: train loss 3.370
+epoch 20: train loss 3.275 | val BLEU 1.19 (best 1.83 @ 10)
+epoch 21: train loss 3.181
+epoch 22: train loss 3.097
+epoch 23: train loss 3.012
+epoch 24: train loss 2.927
+epoch 25: train loss 2.852 | val BLEU 1.26 (best 1.83 @ 10)
+epoch 26: train loss 2.774
+epoch 27: train loss 2.704
+epoch 28: train loss 2.641
+epoch 29: train loss 2.577
+epoch 30: train loss 2.518 | val BLEU 1.03 (best 1.83 @ 10)
+epoch 31: train loss 2.462
+epoch 32: train loss 2.408
+epoch 33: train loss 2.358
+epoch 34: train loss 2.309
+epoch 35: train loss 2.269 | val BLEU 0.78 (best 1.83 @ 10)
+epoch 36: train loss 2.230
+epoch 37: train loss 2.188
+epoch 38: train loss 2.150
+epoch 39: train loss 2.118
+epoch 40: train loss 2.084 | val BLEU 0.88 (best 1.83 @ 10)
+epoch 41: train loss 2.052
+epoch 42: train loss 2.031
+epoch 43: train loss 2.000
+epoch 44: train loss 1.976
+epoch 45: train loss 1.949 | val BLEU 0.85 (best 1.83 @ 10)
+epoch 46: train loss 1.929
+epoch 47: train loss 1.910
+epoch 48: train loss 1.887
+epoch 49: train loss 1.865
+epoch 50: train loss 1.851 | val BLEU 1.11 (best 1.83 @ 10)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T07:07:33+00:00",
+  "approach": "BASELINE",
+  "source": "rtmw",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 50,
+  "best_epoch": 10,
+  "seed": 0,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.83,
+  "mean_confidence": 0.2064,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "0aaa614c9d7d6661167da93c5aa4d695acc79b707fdcbe09dcb56e18a8731f92",
+  "data": [
+    "processed/sports/landmarks/rtmw/train",
+    "processed/sports/landmarks/rtmw/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 5.07
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so what you want to do is you want to do is not only and you want to make sure that you want to do is not only the ball and you want to get your back in the ball and you want to get the ball out of the ball with it
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you get a little bit more and a little bit more for a lot of times
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so if you have a good shooter off the ball you can do a little bit of the ball
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[8/12] sports_rtmw seed 1 (attempt 1) at 02:07
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.497
+epoch 2: train loss 5.776
+epoch 3: train loss 5.481
+epoch 4: train loss 5.279
+epoch 5: train loss 5.104 | val BLEU 1.95 (best 1.95 @ 5)
+epoch 6: train loss 4.947
+epoch 7: train loss 4.796
+epoch 8: train loss 4.651
+epoch 9: train loss 4.515
+epoch 10: train loss 4.383 | val BLEU 1.83 (best 1.95 @ 5)
+epoch 11: train loss 4.254
+epoch 12: train loss 4.129
+epoch 13: train loss 4.006
+epoch 14: train loss 3.888
+epoch 15: train loss 3.773 | val BLEU 1.70 (best 1.95 @ 5)
+epoch 16: train loss 3.665
+epoch 17: train loss 3.561
+epoch 18: train loss 3.456
+epoch 19: train loss 3.356
+epoch 20: train loss 3.260 | val BLEU 1.40 (best 1.95 @ 5)
+epoch 21: train loss 3.173
+epoch 22: train loss 3.081
+epoch 23: train loss 2.996
+epoch 24: train loss 2.920
+epoch 25: train loss 2.841 | val BLEU 1.44 (best 1.95 @ 5)
+epoch 26: train loss 2.768
+epoch 27: train loss 2.697
+epoch 28: train loss 2.633
+epoch 29: train loss 2.568
+epoch 30: train loss 2.513 | val BLEU 1.11 (best 1.95 @ 5)
+epoch 31: train loss 2.459
+epoch 32: train loss 2.408
+epoch 33: train loss 2.351
+epoch 34: train loss 2.309
+epoch 35: train loss 2.271 | val BLEU 1.18 (best 1.95 @ 5)
+epoch 36: train loss 2.222
+epoch 37: train loss 2.191
+epoch 38: train loss 2.155
+epoch 39: train loss 2.117
+epoch 40: train loss 2.089 | val BLEU 0.92 (best 1.95 @ 5)
+epoch 41: train loss 2.057
+epoch 42: train loss 2.032
+epoch 43: train loss 2.005
+epoch 44: train loss 1.980
+epoch 45: train loss 1.956 | val BLEU 0.45 (best 1.95 @ 5)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T07:11:48+00:00",
+  "approach": "BASELINE",
+  "source": "rtmw",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 45,
+  "best_epoch": 5,
+  "seed": 1,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.95,
+  "mean_confidence": 0.1799,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "0aaa614c9d7d6661167da93c5aa4d695acc79b707fdcbe09dcb56e18a8731f92",
+  "data": [
+    "processed/sports/landmarks/rtmw/train",
+    "processed/sports/landmarks/rtmw/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 4.16
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so you want to be a little bit of the ball and you have to be able to be able to be able to get a little bit of a little bit of the ball and then you can do a little bit of a little bit of the ball and get a little bit of the ball and then you can
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so you want to be a little bit of the ball and you have to be a little bit of the ball
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so you want to be a little bit of the ball and you have to be a little bit of the ball
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[9/12] sports_rtmw seed 2 (attempt 1) at 02:11
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.506
+epoch 2: train loss 5.780
+epoch 3: train loss 5.494
+epoch 4: train loss 5.291
+epoch 5: train loss 5.121 | val BLEU 1.79 (best 1.79 @ 5)
+epoch 6: train loss 4.958
+epoch 7: train loss 4.806
+epoch 8: train loss 4.661
+epoch 9: train loss 4.524
+epoch 10: train loss 4.392 | val BLEU 1.71 (best 1.79 @ 5)
+epoch 11: train loss 4.266
+epoch 12: train loss 4.140
+epoch 13: train loss 4.021
+epoch 14: train loss 3.901
+epoch 15: train loss 3.789 | val BLEU 1.52 (best 1.79 @ 5)
+epoch 16: train loss 3.677
+epoch 17: train loss 3.567
+epoch 18: train loss 3.466
+epoch 19: train loss 3.366
+epoch 20: train loss 3.267 | val BLEU 1.31 (best 1.79 @ 5)
+epoch 21: train loss 3.177
+epoch 22: train loss 3.086
+epoch 23: train loss 3.000
+epoch 24: train loss 2.925
+epoch 25: train loss 2.847 | val BLEU 1.16 (best 1.79 @ 5)
+epoch 26: train loss 2.773
+epoch 27: train loss 2.706
+epoch 28: train loss 2.641
+epoch 29: train loss 2.583
+epoch 30: train loss 2.518 | val BLEU 0.95 (best 1.79 @ 5)
+epoch 31: train loss 2.466
+epoch 32: train loss 2.417
+epoch 33: train loss 2.364
+epoch 34: train loss 2.315
+epoch 35: train loss 2.273 | val BLEU 0.93 (best 1.79 @ 5)
+epoch 36: train loss 2.235
+epoch 37: train loss 2.196
+epoch 38: train loss 2.161
+epoch 39: train loss 2.129
+epoch 40: train loss 2.093 | val BLEU 1.05 (best 1.79 @ 5)
+epoch 41: train loss 2.068
+epoch 42: train loss 2.037
+epoch 43: train loss 2.014
+epoch 44: train loss 1.989
+epoch 45: train loss 1.964 | val BLEU 0.87 (best 1.79 @ 5)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T07:16:03+00:00",
+  "approach": "BASELINE",
+  "source": "rtmw",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 45,
+  "best_epoch": 5,
+  "seed": 2,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.79,
+  "mean_confidence": 0.1692,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "0aaa614c9d7d6661167da93c5aa4d695acc79b707fdcbe09dcb56e18a8731f92",
+  "data": [
+    "processed/sports/landmarks/rtmw/train",
+    "processed/sports/landmarks/rtmw/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 4.15
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so you want to be a lot of the ball and you can do a lot of people do a lot of the ball and you can get a lot of the ball
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so you want to be a lot of the ball
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so you want to be a lot of a lot of people are going to be a lot of a lot of a lot of people
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[10/12] sports_dwpose seed 0 (attempt 1) at 02:16
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.501
+epoch 2: train loss 5.780
+epoch 3: train loss 5.485
+epoch 4: train loss 5.286
+epoch 5: train loss 5.118 | val BLEU 0.83 (best 0.83 @ 5)
+epoch 6: train loss 4.962
+epoch 7: train loss 4.812
+epoch 8: train loss 4.673
+epoch 9: train loss 4.537
+epoch 10: train loss 4.405 | val BLEU 1.61 (best 1.61 @ 10)
+epoch 11: train loss 4.278
+epoch 12: train loss 4.157
+epoch 13: train loss 4.036
+epoch 14: train loss 3.916
+epoch 15: train loss 3.803 | val BLEU 1.59 (best 1.61 @ 10)
+epoch 16: train loss 3.699
+epoch 17: train loss 3.590
+epoch 18: train loss 3.486
+epoch 19: train loss 3.379
+epoch 20: train loss 3.285 | val BLEU 1.30 (best 1.61 @ 10)
+epoch 21: train loss 3.193
+epoch 22: train loss 3.107
+epoch 23: train loss 3.021
+epoch 24: train loss 2.936
+epoch 25: train loss 2.860 | val BLEU 1.48 (best 1.61 @ 10)
+epoch 26: train loss 2.781
+epoch 27: train loss 2.709
+epoch 28: train loss 2.643
+epoch 29: train loss 2.582
+epoch 30: train loss 2.521 | val BLEU 1.49 (best 1.61 @ 10)
+epoch 31: train loss 2.462
+epoch 32: train loss 2.408
+epoch 33: train loss 2.359
+epoch 34: train loss 2.306
+epoch 35: train loss 2.268 | val BLEU 1.07 (best 1.61 @ 10)
+epoch 36: train loss 2.230
+epoch 37: train loss 2.186
+epoch 38: train loss 2.146
+epoch 39: train loss 2.113
+epoch 40: train loss 2.083 | val BLEU 1.11 (best 1.61 @ 10)
+epoch 41: train loss 2.051
+epoch 42: train loss 2.028
+epoch 43: train loss 1.999
+epoch 44: train loss 1.972
+epoch 45: train loss 1.950 | val BLEU 1.14 (best 1.61 @ 10)
+epoch 46: train loss 1.923
+epoch 47: train loss 1.908
+epoch 48: train loss 1.885
+epoch 49: train loss 1.862
+epoch 50: train loss 1.846 | val BLEU 0.96 (best 1.61 @ 10)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T07:21:24+00:00",
+  "approach": "BASELINE",
+  "source": "dwpose",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 50,
+  "best_epoch": 10,
+  "seed": 0,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.61,
+  "mean_confidence": 0.2024,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "50011ef5d72fbf5e6215deaaa936da7cc7037a3d6508105180c5fd03bc4f17c6",
+  "data": [
+    "processed/sports/landmarks/dwpose/train",
+    "processed/sports/landmarks/dwpose/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 5.26
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so what you want to do is you want to do is not only you want to get a little bit of your body to get a little bit more comfortable and you want to get a little bit more comfortable
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you get a little bit more and a little bit more for a lot of times
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so if you have a good shooter off the ball you can do a little bit of a lot of people have a lot of a lot of time
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[11/12] sports_dwpose seed 1 (attempt 1) at 02:21
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.496
+epoch 2: train loss 5.775
+epoch 3: train loss 5.484
+epoch 4: train loss 5.284
+epoch 5: train loss 5.111 | val BLEU 2.16 (best 2.16 @ 5)
+epoch 6: train loss 4.955
+epoch 7: train loss 4.807
+epoch 8: train loss 4.664
+epoch 9: train loss 4.529
+epoch 10: train loss 4.399 | val BLEU 1.83 (best 2.16 @ 5)
+epoch 11: train loss 4.272
+epoch 12: train loss 4.148
+epoch 13: train loss 4.025
+epoch 14: train loss 3.909
+epoch 15: train loss 3.795 | val BLEU 1.77 (best 2.16 @ 5)
+epoch 16: train loss 3.689
+epoch 17: train loss 3.584
+epoch 18: train loss 3.480
+epoch 19: train loss 3.380
+epoch 20: train loss 3.283 | val BLEU 1.57 (best 2.16 @ 5)
+epoch 21: train loss 3.195
+epoch 22: train loss 3.100
+epoch 23: train loss 3.013
+epoch 24: train loss 2.935
+epoch 25: train loss 2.855 | val BLEU 1.55 (best 2.16 @ 5)
+epoch 26: train loss 2.781
+epoch 27: train loss 2.713
+epoch 28: train loss 2.642
+epoch 29: train loss 2.579
+epoch 30: train loss 2.520 | val BLEU 1.15 (best 2.16 @ 5)
+epoch 31: train loss 2.467
+epoch 32: train loss 2.410
+epoch 33: train loss 2.355
+epoch 34: train loss 2.309
+epoch 35: train loss 2.269 | val BLEU 1.25 (best 2.16 @ 5)
+epoch 36: train loss 2.223
+epoch 37: train loss 2.186
+epoch 38: train loss 2.150
+epoch 39: train loss 2.115
+epoch 40: train loss 2.086 | val BLEU 1.23 (best 2.16 @ 5)
+epoch 41: train loss 2.053
+epoch 42: train loss 2.027
+epoch 43: train loss 1.996
+epoch 44: train loss 1.974
+epoch 45: train loss 1.951 | val BLEU 0.98 (best 2.16 @ 5)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T07:25:43+00:00",
+  "approach": "BASELINE",
+  "source": "dwpose",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 45,
+  "best_epoch": 5,
+  "seed": 1,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 2.16,
+  "mean_confidence": 0.1744,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "50011ef5d72fbf5e6215deaaa936da7cc7037a3d6508105180c5fd03bc4f17c6",
+  "data": [
+    "processed/sports/landmarks/dwpose/train",
+    "processed/sports/landmarks/dwpose/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 4.2
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so you want to make sure that you can see that you can do a lot of people have to be able to get a little bit of the ball and you can be able to get a little bit of the ball in the ball and get a little bit of the ball and get that you can do that you
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so you want to be a little bit of the ball and you have to be a little bit of the ball
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so you want to be a little bit of the way to get a little bit of the ball
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+[12/12] sports_dwpose seed 2 (attempt 1) at 02:25
+train 4080 / val 315 sentences on cuda
+C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\.venv\Lib\site-packages\torch\autograd\graph.py:869: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\transformers\cuda\attention_backward.cu:902.)
+epoch 1: train loss 6.506
+epoch 2: train loss 5.778
+epoch 3: train loss 5.488
+epoch 4: train loss 5.291
+epoch 5: train loss 5.122 | val BLEU 1.51 (best 1.51 @ 5)
+epoch 6: train loss 4.961
+epoch 7: train loss 4.811
+epoch 8: train loss 4.669
+epoch 9: train loss 4.535
+epoch 10: train loss 4.404 | val BLEU 1.84 (best 1.84 @ 10)
+epoch 11: train loss 4.278
+epoch 12: train loss 4.155
+epoch 13: train loss 4.039
+epoch 14: train loss 3.920
+epoch 15: train loss 3.807 | val BLEU 1.26 (best 1.84 @ 10)
+epoch 16: train loss 3.698
+epoch 17: train loss 3.588
+epoch 18: train loss 3.485
+epoch 19: train loss 3.387
+epoch 20: train loss 3.286 | val BLEU 1.89 (best 1.89 @ 20)
+epoch 21: train loss 3.199
+epoch 22: train loss 3.104
+epoch 23: train loss 3.020
+epoch 24: train loss 2.942
+epoch 25: train loss 2.864 | val BLEU 1.22 (best 1.89 @ 20)
+epoch 26: train loss 2.785
+epoch 27: train loss 2.720
+epoch 28: train loss 2.650
+epoch 29: train loss 2.589
+epoch 30: train loss 2.524 | val BLEU 0.97 (best 1.89 @ 20)
+epoch 31: train loss 2.466
+epoch 32: train loss 2.419
+epoch 33: train loss 2.367
+epoch 34: train loss 2.315
+epoch 35: train loss 2.272 | val BLEU 1.05 (best 1.89 @ 20)
+epoch 36: train loss 2.232
+epoch 37: train loss 2.194
+epoch 38: train loss 2.157
+epoch 39: train loss 2.122
+epoch 40: train loss 2.086 | val BLEU 0.83 (best 1.89 @ 20)
+epoch 41: train loss 2.063
+epoch 42: train loss 2.029
+epoch 43: train loss 2.003
+epoch 44: train loss 1.978
+epoch 45: train loss 1.953 | val BLEU 1.09 (best 1.89 @ 20)
+epoch 46: train loss 1.935
+epoch 47: train loss 1.913
+epoch 48: train loss 1.887
+epoch 49: train loss 1.870
+epoch 50: train loss 1.856 | val BLEU 1.02 (best 1.89 @ 20)
+epoch 51: train loss 1.835
+epoch 52: train loss 1.813
+epoch 53: train loss 1.804
+epoch 54: train loss 1.786
+epoch 55: train loss 1.772 | val BLEU 0.70 (best 1.89 @ 20)
+epoch 56: train loss 1.754
+epoch 57: train loss 1.744
+epoch 58: train loss 1.729
+epoch 59: train loss 1.715
+epoch 60: train loss 1.702 | val BLEU 0.94 (best 1.89 @ 20)
+early stop: no better val BLEU for 40 epochs
+{
+  "time": "2026-11-24T07:31:18+00:00",
+  "approach": "BASELINE",
+  "source": "dwpose",
+  "subset": "sports",
+  "tag": "overnight",
+  "smoke": false,
+  "epochs_run": 60,
+  "best_epoch": 20,
+  "seed": 2,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.89,
+  "mean_confidence": 0.2565,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "50011ef5d72fbf5e6215deaaa936da7cc7037a3d6508105180c5fd03bc4f17c6",
+  "data": [
+    "processed/sports/landmarks/dwpose/train",
+    "processed/sports/landmarks/dwpose/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 5.48
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so you can see i have very important to be able to be able to get the ball in the ball so that he can be able to go ahead and that's what we have the ball the ball you can actually get into the ball with it is coming from the ball with the ball to do is going to break
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so you want to make sure you have a good good anchor a good base a good shot fake or a shot fake
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: hi i'm les whitley and i'm going to tell you how to do a little bit about the proper way to do a lot of wax and i'm going to show you a problem
+Warning: uncommitted changes at start; commit before logging a result you will report.
+(exit code 3221226505 after the result was saved; run counted)
+
+Sweep finished in 0.9 h. Summary: C:\Users\Jerrel\Desktop\CS6170 Capstone\ASL-Live-Video-Translation\reports\overnight.md
+
+# BASELINE on the sports subsets (overnight)
+
+Updated 2026-11-24 02:31. Up to 250 epochs, val BLEU every 5, early stop after 40 without improvement, seeds [0, 1, 2].
+
+Val BLEU of the best checkpoint (selected on val, so slightly optimistic; the test split is untouched).
+
+| Estimator | Seeds done | Val BLEU mean ± sd | Best seed BLEU | Mean best epoch |
+|---|---|---|---|---|
+| mediapipe | 3 | 2.02 ± 0.28 | 2.41 | 20 |
+| vitpose | 3 | 1.78 ± 0.05 | 1.83 | 13 |
+| rtmw | 3 | 1.86 ± 0.07 | 1.95 | 7 |
+| dwpose | 3 | 1.89 ± 0.22 | 2.16 | 12 |
+
+| Estimator | Seed | Val BLEU | Confidence | Best epoch | Epochs run | Minutes |
+|---|---|---|---|---|---|---|
+| mediapipe | 0 | 2.41 | 0.207 | 10 | 50 | 4.7 |
+| mediapipe | 1 | 1.84 | 0.311 | 25 | 65 | 6.3 |
+| mediapipe | 2 | 1.81 | 0.303 | 25 | 65 | 5.8 |
+| vitpose | 0 | 1.79 | 0.275 | 20 | 60 | 6.0 |
+| vitpose | 1 | 1.83 | 0.184 | 10 | 50 | 4.6 |
+| vitpose | 2 | 1.71 | 0.208 | 10 | 50 | 4.6 |
+| rtmw | 0 | 1.83 | 0.206 | 10 | 50 | 5.1 |
+| rtmw | 1 | 1.95 | 0.180 | 5 | 45 | 4.2 |
+| rtmw | 2 | 1.79 | 0.169 | 5 | 45 | 4.2 |
+| dwpose | 0 | 1.61 | 0.202 | 10 | 50 | 5.3 |
+| dwpose | 1 | 2.16 | 0.174 | 5 | 45 | 4.2 |
+| dwpose | 2 | 1.89 | 0.257 | 20 | 60 | 5.5 |
+
