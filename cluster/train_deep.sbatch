@@ -2,9 +2,8 @@
 # Full DEEP training run (cached SHuBERT features -> fusion -> ByT5) on one GPU.
 # Submit from the repository root:  sbatch cluster/train_deep.sbatch
 # Other seeds:  sbatch --export=ALL,SEED=1 cluster/train_deep.sbatch
-# Use courses-gpu if your class account has it (up to 24 h); otherwise gpu.
 #SBATCH --job-name=deep-train
-#SBATCH --partition=courses-gpu
+#SBATCH --partition=gpu
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
