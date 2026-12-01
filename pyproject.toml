@@ -18,6 +18,7 @@ dependencies = [
     "torch; sys_platform != 'linux'",
     "transformers",  # ByT5 for the DEEP approach
     "sacrebleu",
+    "bleurt-pytorch",
 ]
 
 [dependency-groups]
@@ -52,6 +53,7 @@ testpaths = ["tests"]
 easy-vitpose = { git = "https://github.com/JunkyByte/easy_ViTPose.git", rev = "bb9860359e55b099a507c8000e360d48a27cc36d" }
 # Only torch comes from PyTorch's CUDA 12.8 index, and only on Linux.
 torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux'" }]
+bleurt-pytorch = { git = "https://github.com/lucadiliello/bleurt-pytorch.git" }
 
 [[tool.uv.index]]
 name = "pytorch-cu128"
