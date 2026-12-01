@@ -72,6 +72,10 @@ encoders:
     features: crops_and_pose
     pretrained: true
     frozen: true
+    features_dir: shubert_torch
+    layers: 12
+    dim: 768
+    dropout: 0.1
 
 decoders:
   rnn:
@@ -88,6 +92,9 @@ decoders:
   byt5:
     pretrained: true
     frozen: false  # fine-tuned on How2Sign
+    checkpoint: google/byt5-small
+    training: {lr: 1.0e-4, batch_size: 8, label_smoothing: 0.2, max_bytes: 256, decoder_dropout: 0.3}
+    smoke: {epochs: 10, batch_size: 4}
 
 # An approach is one encoder plus one decoder. Outputs go to models/<APPROACH>/seed_<n>/.
 approaches:
