@@ -4,7 +4,7 @@
 # Other seeds:  sbatch --export=ALL,SEED=1 cluster/train_deep.sbatch
 #SBATCH --job-name=deep-train
 #SBATCH --partition=gpu
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:a100:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
 #SBATCH --time=06:00:00
