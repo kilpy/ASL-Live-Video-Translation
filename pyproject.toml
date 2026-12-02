@@ -19,6 +19,7 @@ dependencies = [
     "transformers",  # ByT5 for the DEEP approach
     "sacrebleu",
     "bleurt-pytorch",
+    "peft>=0.22.0",
 ]
 
 [dependency-groups]
