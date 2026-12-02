@@ -27,6 +27,20 @@ from asl_translate.features import read_split
 from asl_translate.video import open_shard, read_frames
 
 
+def read_list(data: dict, name: str) -> list[str]:
+    """A split list's sentence names: checksum-verified via the manifest when it is registered
+    there, otherwise read straight from processed/splits/<name>.txt (e.g. all_train, sports_*),
+    with a note, so new lists can be used before the processed data is re-published."""
+    try:
+        return read_split(data, name)
+    except (SystemExit, KeyError, FileNotFoundError):
+        path = data["processed"] / "splits" / f"{name}.txt"
+        if not path.exists():
+            raise SystemExit(f"No split list {path}; create it first")
+        print(f"note: {name} is not in manifest.json; reading {path} directly")
+        return [line for line in path.read_text().split() if line]
+
+
 def annotation_split(split: str) -> str:
     """Map a split list name (e.g. smoke_train, sports_val, all_train) to its annotation split."""
     return split.removeprefix("smoke_").removeprefix("sports_").removeprefix("all_")
@@ -67,7 +81,7 @@ def main() -> None:
     data = load_config()["data"]
     split = annotation_split(args.split)
     # Shard by whole video, so each video's shard file is read by only one task.
-    all_names = read_split(data, args.split)
+    all_names = read_list(data, args.split)
     full = load_annotations(data, annotation_split(args.split)).set_index("SENTENCE_NAME")
     videos = sorted(full.loc[all_names, "VIDEO_NAME"].unique())
     mine = set(videos[args.shard :: args.num_shards])
