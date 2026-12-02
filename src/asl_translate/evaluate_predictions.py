@@ -34,8 +34,35 @@ def normalize(s: str) -> str:
     return " ".join(TOKEN.findall(str(s).lower())) if isinstance(s, str) else ""
 
 
+def _patch_transformers_for_bleurt() -> None:
+    """bleurt-pytorch imports helpers that newer Transformers versions removed.
+
+    The pruning helpers are only used to prune attention heads, which scoring never does, so
+    stand-ins that refuse to run are safe. apply_chunking_to_forward is used in the forward
+    pass, so it gets a faithful reimplementation if missing.
+    """
+    import transformers.pytorch_utils as pu
+
+    def unavailable(name):
+        def stub(*_, **__):
+            raise NotImplementedError(f"{name} was removed from Transformers; not needed for scoring")
+        return stub
+
+    for name in ("find_pruneable_heads_and_indices", "prune_linear_layer"):
+        if not hasattr(pu, name):
+            setattr(pu, name, unavailable(name))
+    if not hasattr(pu, "apply_chunking_to_forward"):
+        def apply_chunking_to_forward(forward_fn, chunk_size, chunk_dim, *inputs):
+            if chunk_size <= 0:
+                return forward_fn(*inputs)
+            chunks = zip(*(t.chunk(t.shape[chunk_dim] // chunk_size, dim=chunk_dim) for t in inputs))
+            return torch.cat([forward_fn(*c) for c in chunks], dim=chunk_dim)
+        pu.apply_chunking_to_forward = apply_chunking_to_forward
+
+
 def bleurt_scores(refs: list[str], hyps: list[str], checkpoint: str, device: str,
                   batch_size: int = 32) -> np.ndarray:
+    _patch_transformers_for_bleurt()
     from bleurt_pytorch import BleurtForSequenceClassification, BleurtTokenizer
     tokenizer = BleurtTokenizer.from_pretrained(checkpoint)
     model = BleurtForSequenceClassification.from_pretrained(checkpoint).to(device).eval()
