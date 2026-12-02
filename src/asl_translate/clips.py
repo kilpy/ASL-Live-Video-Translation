@@ -94,17 +94,29 @@ def main() -> None:
     todo = df[[not (out_dir / f"{name}.mp4").exists() for name in df.index]]
     print(f"{args.split} shard {args.shard + 1}/{args.num_shards}: {len(names)} sentences, "
           f"{len(todo)} to cut -> {out_dir}")
+    missing, failed = [], []
     for video_name, rows in todo.groupby("VIDEO_NAME"):
+        if video_name not in index:  # not in the mirror: skip its sentences, keep going
+            missing.append(video_name)
+            print(f"  {video_name}: not in the video index, {len(rows)} sentences skipped", flush=True)
+            continue
         shard, member = index[video_name]
-        with tempfile.TemporaryDirectory(dir=data["interim"]) as tmp:
-            video = Path(tmp) / "video.mp4"
-            with open_shard(data, shard) as f, zipfile.ZipFile(f) as archive, \
-                    archive.open(member) as src, open(video, "wb") as dst:
-                shutil.copyfileobj(src, dst, length=1 << 22)
-            for name, row in rows.iterrows():
-                n = write_clip(video, out_dir / f"{name}.mp4", data["fps"],
-                               row["START_REALIGNED"], row["END_REALIGNED"])
-                print(f"  {name}: {n} frames" if n else f"  {name}: no frames, skipped")
+        try:
+            with tempfile.TemporaryDirectory(dir=data["interim"]) as tmp:
+                video = Path(tmp) / "video.mp4"
+                with open_shard(data, shard) as f, zipfile.ZipFile(f) as archive, \
+                        archive.open(member) as src, open(video, "wb") as dst:
+                    shutil.copyfileobj(src, dst, length=1 << 22)
+                for name, row in rows.iterrows():
+                    n = write_clip(video, out_dir / f"{name}.mp4", data["fps"],
+                                   row["START_REALIGNED"], row["END_REALIGNED"])
+                    print(f"  {name}: {n} frames" if n else f"  {name}: no frames, skipped",
+                          flush=True)
+        except Exception as e:  # unreadable or interrupted download: skip this video only
+            failed.append(video_name)
+            print(f"  {video_name}: failed ({type(e).__name__}: {e}), skipped; rerun to retry",
+                  flush=True)
+    print(f"done: {len(missing)} videos not in the index, {len(failed)} failed", flush=True)
 
 
 if __name__ == "__main__":
