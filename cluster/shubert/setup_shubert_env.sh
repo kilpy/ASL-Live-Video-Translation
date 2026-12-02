@@ -5,10 +5,10 @@ set -euo pipefail
 export UV_CACHE_DIR=/scratch/$USER/uv-cache UV_PYTHON_INSTALL_DIR=/scratch/$USER/uv-python
 export UV_LINK_MODE=copy UV_HTTP_TIMEOUT=300 PATH="$HOME/.local/bin:$PATH"
 
-uv venv .venv --python 3.10
+uv venv .venv --python 3.12
 source .venv/bin/activate
 # PyTorch for CUDA 12.8 (the GPU nodes' driver supports up to 12.8), then the rest.
-uv pip install --index-url https://download.pytorch.org/whl/cu128 torch torchvision
+uv pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.11.0 torchvision
 uv pip install "numpy<2" opencv-python mediapipe==0.10.14 ultralytics==8.2.74 webvtt-py \
     pandas tqdm pyyaml
 uv pip install --no-deps facenet-pytorch==2.6.0   # imported but unused by clips_bbox.py
