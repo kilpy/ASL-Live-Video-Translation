@@ -27,6 +27,6 @@ echo "host $(hostname), job $SLURM_JOB_ID, seed ${SEED:-0}, started $(date)"
 nvidia-smi --query-gpu=name,memory.total --format=csv
 
 SEED=${SEED:-0}
-uv run python -m asl_translate.models.train_deep --device cuda --seed "$SEED" --epochs "${EPOCHS:-15}"
+uv run python -m asl_translate.models.train_deep --device cuda --seed "$SEED" --epochs "${EPOCHS:-15}" ${ARGS:-}
 
 echo "finished $(date)"
