@@ -126,6 +126,8 @@ def main() -> None:
                         help="general: 1,000-word subset; sports: Sports and Fitness; "
                              "all: every How2Sign train sentence (validation stays the 1,000-word val)")
     parser.add_argument("--lr", type=float, default=None, help="override the learning rate")
+    parser.add_argument("--features_dir", default=None,
+                        help="override the features folder under interim (e.g. shubert_torch)")
     parser.add_argument("--batch_size", type=int, default=None, help="override the batch size")
     parser.add_argument("--seed", type=int, default=None, help="default: first seed in config")
     parser.add_argument("--device", default=None, help="override: cpu, mps, cuda, or auto")
@@ -161,7 +163,8 @@ def main() -> None:
     started, commit = time.time(), git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--", ".", ":!reports/results.jsonl"))
 
-    features_dir = data["interim"] / enc["features_dir"]
+    features_dir = data["interim"] / (args.features_dir or enc["features_dir"])
+    print(f"features: {features_dir}")
     prefix = "smoke_" if args.smoke else ("sports_" if args.subset == "sports" else "")
     lists = {s: f"{prefix}{s}" for s in ("train", "val")}
     if args.subset == "all" and not args.smoke:
