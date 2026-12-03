@@ -72,7 +72,7 @@ encoders:
     features: crops_and_pose
     pretrained: true
     frozen: true
-    features_dir: shubert_torch
+    features_dir: shubert_cluster
     layers: 12
     dim: 768
     dropout: 0.1

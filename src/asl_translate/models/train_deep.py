@@ -71,9 +71,22 @@ def make_collate(tokenizer, max_bytes: int):
     return collate
 
 
+def read_list(data: dict, name: str) -> list[str]:
+    """A split list's sentence names: checksum-verified via the manifest when it is registered
+    there, otherwise read straight from processed/splits/<name>.txt (e.g. all_train)."""
+    try:
+        return read_split(data, name)
+    except (SystemExit, KeyError, FileNotFoundError):
+        path = data["processed"] / "splits" / f"{name}.txt"
+        if not path.exists():
+            raise SystemExit(f"No split list {path}")
+        print(f"note: {name} is not in manifest.json; reading {path} directly")
+        return [line for line in path.read_text().split() if line]
+
+
 def split_data(data: dict, split: str, list_name: str, features_dir: Path):
     """Return feature paths and sentences for sentences that have SHuBERT features."""
-    names = read_split(data, list_name)
+    names = read_list(data, list_name)
     df = load_annotations(data, split).set_index("SENTENCE_NAME")
     folder = features_dir / split / "shubert"
     have = [n for n in names if (folder / f"{n}.npy").exists()]
@@ -109,8 +122,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--smoke", action="store_true")
-    parser.add_argument("--subset", choices=["general", "sports"], default="general",
-                        help="general: the 1,000-word subset; sports: Sports and Fitness")
+    parser.add_argument("--subset", choices=["general", "sports", "all"], default="general",
+                        help="general: 1,000-word subset; sports: Sports and Fitness; "
+                             "all: every How2Sign train sentence (validation stays the 1,000-word val)")
+    parser.add_argument("--lr", type=float, default=None, help="override the learning rate")
+    parser.add_argument("--batch_size", type=int, default=None, help="override the batch size")
     parser.add_argument("--seed", type=int, default=None, help="default: first seed in config")
     parser.add_argument("--device", default=None, help="override: cpu, mps, cuda, or auto")
     parser.add_argument("--epochs", type=int, default=None, help="override the maximum epochs")
@@ -133,6 +149,10 @@ def main() -> None:
         t["epochs"] = args.epochs
     if args.decoder_dropout is not None:
         t["decoder_dropout"] = args.decoder_dropout
+    if args.lr is not None:
+        t["lr"] = args.lr
+    if args.batch_size is not None:
+        t["batch_size"] = args.batch_size
     t.setdefault("decoder_dropout", 0.0)
     accum, eval_every = t.get("grad_accum", 1), t.get("eval_every", 5)
     patience, beams, no_repeat = t.get("patience", 30), t.get("beams", 4), t.get("no_repeat_ngram", 10)
@@ -143,7 +163,10 @@ def main() -> None:
 
     features_dir = data["interim"] / enc["features_dir"]
     prefix = "smoke_" if args.smoke else ("sports_" if args.subset == "sports" else "")
-    splits = {s: split_data(data, s, f"{prefix}{s}", features_dir) for s in ("train", "val")}
+    lists = {s: f"{prefix}{s}" for s in ("train", "val")}
+    if args.subset == "all" and not args.smoke:
+        lists["train"] = "all_train"  # evaluation stays on the same validation list
+    splits = {s: split_data(data, s, lists[s], features_dir) for s in ("train", "val")}
     if args.overfit:
         paths, texts = splits["train"]
         splits = {s: (paths[: args.overfit], texts[: args.overfit]) for s in ("train", "val")}
@@ -173,8 +196,8 @@ def main() -> None:
           f"{n_trainable / 1e6:.2f}M of {n_total / 1e6:.0f}M parameters trainable; "
           f"effective batch {t['batch_size'] * accum}")
 
-    run_name = "overfit" if args.overfit else "smoke" if args.smoke else (
-        "sports" if args.subset == "sports" else "full")
+    run_name = "overfit" if args.overfit else "smoke" if args.smoke else {
+        "sports": "sports", "all": "all"}.get(args.subset, "full")
     run_dir = cfg["run_dir"] / (run_name + (f"_{args.tag}" if args.tag else "")) / f"seed_{seed}"
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "build.json").write_text(json.dumps({"checkpoint": dec["checkpoint"], **settings}))
