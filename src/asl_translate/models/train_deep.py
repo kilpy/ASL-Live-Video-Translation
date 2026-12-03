@@ -179,9 +179,16 @@ def main() -> None:
     model = build_model(enc, dec, settings).to(device)
     collate = make_collate(tokenizer, t["max_bytes"])
     generator = torch.Generator().manual_seed(seed)
+    # Feature files are read from network storage, so helper processes load upcoming batches
+    # while the GPU trains. Linux only: macOS starts workers differently and cannot pass
+    # collate (a closure) to them, so the Mac keeps loading in the main process.
+    workers = t.get("num_workers", 4) if device.type == "cuda" else 0
     loaders = {s: DataLoader(ShubertSentences(*splits[s], t["max_frames"]),
                              batch_size=t["batch_size"], shuffle=s == "train",
-                             generator=generator, collate_fn=collate) for s in ("train", "val")}
+                             generator=generator, collate_fn=collate, num_workers=workers,
+                             persistent_workers=workers > 0, pin_memory=workers > 0,
+                             prefetch_factor=4 if workers else None)
+               for s in ("train", "val")}
 
     fusion = list(model.fusion.parameters())
     fusion_ids = {id(p) for p in fusion}
@@ -194,7 +201,7 @@ def main() -> None:
     print(f"train {len(splits['train'][0])} / val {len(splits['val'][0])} sentences on {device}; "
           f"{dec['checkpoint']}, {'LoRA r=' + str(lora['r']) if lora else 'full fine-tuning'}; "
           f"{n_trainable / 1e6:.2f}M of {n_total / 1e6:.0f}M parameters trainable; "
-          f"effective batch {t['batch_size'] * accum}")
+          f"effective batch {t['batch_size'] * accum}; {workers} data-loading workers")
 
     run_name = "overfit" if args.overfit else "smoke" if args.smoke else {
         "sports": "sports", "all": "all"}.get(args.subset, "full")

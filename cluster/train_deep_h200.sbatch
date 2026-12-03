@@ -21,6 +21,7 @@ export UV_CACHE_DIR=/scratch/$USER/uv-cache
 export UV_PYTHON_INSTALL_DIR=/scratch/$USER/uv-python
 export UV_LINK_MODE=copy
 export PATH="$HOME/.local/bin:$PATH"  # where the uv installer puts uv
+export PYTHONUNBUFFERED=1
 
 echo "host $(hostname), job $SLURM_JOB_ID, seed ${SEED:-0}, started $(date)"
 nvidia-smi --query-gpu=name,memory.total --format=csv
