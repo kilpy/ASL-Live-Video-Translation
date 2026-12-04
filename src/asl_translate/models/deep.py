@@ -207,13 +207,23 @@ def build_model(enc: dict, dec: dict, settings: dict) -> DeepSeq2Seq:
     from transformers import T5ForConditionalGeneration
 
     t5 = T5ForConditionalGeneration.from_pretrained(dec["checkpoint"])
-    lora = settings.get("lora")
-    if lora:
-        from peft import LoraConfig, get_peft_model
-        t5 = get_peft_model(t5, LoraConfig(r=lora["r"], lora_alpha=lora["alpha"],
-                                           lora_dropout=lora["dropout"],
-                                           target_modules=lora["targets"],
-                                           task_type="SEQ_2_SEQ_LM"))
-    return DeepSeq2Seq(t5, enc["layers"], enc["dim"], enc["dropout"],
-                       settings.get("label_smoothing", 0.0), settings.get("decoder_dropout", 0.0),
-                       settings.get("mask_id", 2))
+    model = DeepSeq2Seq(t5, enc["layers"], enc["dim"], enc["dropout"],
+                        settings.get("label_smoothing", 0.0), settings.get("decoder_dropout", 0.0),
+                        settings.get("mask_id", 2))
+    if settings.get("lora"):
+        add_lora(model, settings["lora"])
+    return model
+
+
+def add_lora(model: DeepSeq2Seq, lora: dict) -> DeepSeq2Seq:
+    """Wrap model.t5 with LoRA adapters in place; ByT5's own weights are then frozen.
+
+    Separate from build_model so a fully fine-tuned checkpoint can be loaded first and LoRA
+    added on top of it (a LoRA-wrapped model has different parameter names).
+    """
+    from peft import LoraConfig, get_peft_model
+    model.t5 = get_peft_model(model.t5, LoraConfig(r=lora["r"], lora_alpha=lora["alpha"],
+                                                   lora_dropout=lora["dropout"],
+                                                   target_modules=lora["targets"],
+                                                   task_type="SEQ_2_SEQ_LM"))
+    return model

@@ -33,7 +33,7 @@ from torch.utils.data import DataLoader, Dataset
 from asl_translate.config import CONFIG_PATH, get_device, load_config, set_seed
 from asl_translate.data import load_annotations, tokenize
 from asl_translate.features import read_split
-from asl_translate.models.deep import DeepSeq2Seq, beam_translate, build_model
+from asl_translate.models.deep import DeepSeq2Seq, add_lora, beam_translate, build_model
 from asl_translate.models.train import RESULTS, git
 
 
@@ -137,6 +137,9 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=None, help="override the maximum epochs")
     parser.add_argument("--decoder_dropout", type=float, default=None)
     parser.add_argument("--no_lora", action="store_true", help="fully fine-tune ByT5 instead")
+    parser.add_argument("--lora_r", type=int, default=None, help="override the LoRA rank")
+    parser.add_argument("--lora_targets", nargs="+", default=None,
+                        help="override the ByT5 weights LoRA adapts, e.g. q k v o")
     parser.add_argument("--tag", default="", help="suffix for the run folder, e.g. lora_r4")
     parser.add_argument("--overfit", type=int, default=None,
                         help="sanity check: train and evaluate on the first N train sentences")
@@ -161,7 +164,12 @@ def main() -> None:
     t.setdefault("decoder_dropout", 0.0)
     accum, eval_every = t.get("grad_accum", 1), t.get("eval_every", 5)
     patience, beams, no_repeat = t.get("patience", 30), t.get("beams", 4), t.get("no_repeat_ngram", 10)
-    lora = None if args.no_lora else t.get("lora")
+    lora = None if args.no_lora else dict(t.get("lora") or {})
+    if lora:
+        if args.lora_r:
+            lora["r"], lora["alpha"] = args.lora_r, 2 * args.lora_r  # keep alpha / r = 2
+        if args.lora_targets:
+            lora["targets"] = args.lora_targets
     device = get_device(args.device or t["device"])
     started, commit = time.time(), git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--", ".", ":!reports/results.jsonl"))
@@ -182,10 +190,16 @@ def main() -> None:
     tokenizer = AutoTokenizer.from_pretrained(dec["checkpoint"])
     settings = {"label_smoothing": t["label_smoothing"], "decoder_dropout": t["decoder_dropout"],
                 "mask_id": tokenizer.unk_token_id, "lora": lora}
-    model = build_model(enc, dec, settings)
-    if args.init_from:  # strict: the architecture (LoRA or not) must match the checkpoint
+    if args.init_from:
+        # Load the checkpoint into a plain (non-LoRA) model first, strictly, then add LoRA on top,
+        # since LoRA renames the parameters it wraps.
+        model = build_model(enc, dec, {**settings, "lora": None})
         model.load_state_dict(torch.load(args.init_from, map_location="cpu"))
         print(f"initialized from {args.init_from}")
+        if lora:
+            add_lora(model, lora)
+    else:
+        model = build_model(enc, dec, settings)
     model = model.to(device)
     collate = make_collate(tokenizer, t["max_bytes"])
     generator = torch.Generator().manual_seed(seed)
