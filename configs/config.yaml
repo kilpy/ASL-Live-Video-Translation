@@ -103,7 +103,7 @@ decoders:
       decoder_dropout: 0.3
       lora: {r: 4, alpha: 8, dropout: 0.05, targets: [q, v]}  # ByT5 attention query/value
       eval_every: 2       # validation BLEU, beam search
-      patience: 10        # epochs without a new best BLEU before stopping
+      patience: 40        # epochs without a new best BLEU before stopping
       beams: 4
       no_repeat_ngram: 10 # bytes; blocks repetition loops
     smoke: {epochs: 10, batch_size: 4}
