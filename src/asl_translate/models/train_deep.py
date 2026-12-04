@@ -126,6 +126,9 @@ def main() -> None:
                         help="general: 1,000-word subset; sports: Sports and Fitness; "
                              "all: every How2Sign train sentence (validation stays the 1,000-word val)")
     parser.add_argument("--lr", type=float, default=None, help="override the learning rate")
+    parser.add_argument("--init_from", type=Path, default=None,
+                        help="start from a saved model.pt (e.g. a full-How2Sign checkpoint) instead "
+                             "of the pretrained ByT5 with a fresh fusion layer")
     parser.add_argument("--features_dir", default=None,
                         help="override the features folder under interim (e.g. shubert_torch)")
     parser.add_argument("--batch_size", type=int, default=None, help="override the batch size")
@@ -179,7 +182,11 @@ def main() -> None:
     tokenizer = AutoTokenizer.from_pretrained(dec["checkpoint"])
     settings = {"label_smoothing": t["label_smoothing"], "decoder_dropout": t["decoder_dropout"],
                 "mask_id": tokenizer.unk_token_id, "lora": lora}
-    model = build_model(enc, dec, settings).to(device)
+    model = build_model(enc, dec, settings)
+    if args.init_from:  # strict: the architecture (LoRA or not) must match the checkpoint
+        model.load_state_dict(torch.load(args.init_from, map_location="cpu"))
+        print(f"initialized from {args.init_from}")
+    model = model.to(device)
     collate = make_collate(tokenizer, t["max_bytes"])
     generator = torch.Generator().manual_seed(seed)
     # Feature files are read from network storage, so helper processes load upcoming batches
@@ -257,6 +264,7 @@ def main() -> None:
         "n_train": len(splits["train"][0]),
         "n_eval": len(splits["val"][0]),
         "lora": lora,
+        "init_from": str(args.init_from) if args.init_from else None,
         "effective_batch": t["batch_size"] * accum,
         "lr": t["lr"],
         "decoder_dropout": t["decoder_dropout"],
