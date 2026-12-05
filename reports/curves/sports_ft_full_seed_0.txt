@@ -1,0 +1,18 @@
+features: /scratch/corrigan.pas/ASL-Live-Video-Translation/data/interim/shubert_cluster
+train 4080 / val 315 sentences on cuda; google/byt5-small, full fine-tuning; 300.77M of 301M parameters trainable; effective batch 32; 4 data-loading workers
+epoch 1: train loss 2.431
+epoch 2: train loss 2.421, val loss 2.367, val BLEU 10.76  <- best
+epoch 3: train loss 2.412
+epoch 4: train loss 2.405, val loss 2.375, val BLEU 10.72
+epoch 5: train loss 2.399
+epoch 6: train loss 2.391, val loss 2.381, val BLEU 11.03  <- best
+epoch 7: train loss 2.384
+epoch 8: train loss 2.381, val loss 2.381, val BLEU 11.08  <- best
+epoch 9: train loss 2.375
+epoch 10: train loss 2.369, val loss 2.387, val BLEU 10.89
+epoch 11: train loss 2.364
+epoch 12: train loss 2.361, val loss 2.390, val BLEU 10.66
+epoch 13: train loss 2.359
+epoch 14: train loss 2.354, val loss 2.398, val BLEU 10.71
+epoch 15: train loss 2.347
+epoch 16: train loss 2.347, val loss 2.400, val BLEU 10.81
