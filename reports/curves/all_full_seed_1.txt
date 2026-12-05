@@ -1,0 +1,42 @@
+features: /scratch/corrigan.pas/ASL-Live-Video-Translation/data/interim/shubert_cluster
+train 29297 / val 298 sentences on cuda; google/byt5-small, full fine-tuning; 300.77M of 301M parameters trainable; effective batch 32; 4 data-loading workers
+epoch 1: train loss 3.368
+epoch 2: train loss 3.144, val loss 2.523, val BLEU 1.28  <- best
+epoch 3: train loss 3.091
+epoch 4: train loss 3.054, val loss 2.471, val BLEU 1.57  <- best
+epoch 5: train loss 3.030
+epoch 6: train loss 3.010, val loss 2.448, val BLEU 1.75  <- best
+epoch 7: train loss 2.995
+epoch 8: train loss 2.978, val loss 2.432, val BLEU 1.65
+epoch 9: train loss 2.966
+epoch 10: train loss 2.953, val loss 2.419, val BLEU 1.54
+epoch 11: train loss 2.942
+epoch 12: train loss 2.932, val loss 2.403, val BLEU 1.62
+epoch 13: train loss 2.920
+epoch 14: train loss 2.910, val loss 2.388, val BLEU 2.55  <- best
+epoch 15: train loss 2.897
+epoch 16: train loss 2.885, val loss 2.372, val BLEU 2.71  <- best
+epoch 17: train loss 2.873
+epoch 18: train loss 2.857, val loss 2.352, val BLEU 3.18  <- best
+epoch 19: train loss 2.843
+epoch 20: train loss 2.825, val loss 2.330, val BLEU 4.31  <- best
+epoch 21: train loss 2.807
+epoch 22: train loss 2.789, val loss 2.307, val BLEU 7.54  <- best
+epoch 23: train loss 2.769
+epoch 24: train loss 2.752, val loss 2.287, val BLEU 7.97  <- best
+epoch 25: train loss 2.735
+epoch 26: train loss 2.716, val loss 2.274, val BLEU 9.33  <- best
+epoch 27: train loss 2.699
+epoch 28: train loss 2.681, val loss 2.264, val BLEU 10.30  <- best
+epoch 29: train loss 2.664
+epoch 30: train loss 2.646, val loss 2.258, val BLEU 10.47  <- best
+epoch 31: train loss 2.630
+epoch 32: train loss 2.614, val loss 2.260, val BLEU 11.57  <- best
+epoch 33: train loss 2.597
+epoch 34: train loss 2.582, val loss 2.251, val BLEU 12.82  <- best
+epoch 35: train loss 2.566
+epoch 36: train loss 2.552, val loss 2.253, val BLEU 13.33  <- best
+epoch 37: train loss 2.538
+epoch 38: train loss 2.522, val loss 2.260, val BLEU 13.11
+epoch 39: train loss 2.508
+epoch 40: train loss 2.494, val loss 2.260, val BLEU 12.97

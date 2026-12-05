@@ -12,8 +12,14 @@ dependencies = [
     "pandas>=3.1.0",
     "matplotlib>=3.11.2",
     "huggingface-hub>=2.4.0",
-    "torch",
+    # Linux (Explorer cluster): CUDA 12.8 build, the newest the GPU nodes' driver (570) supports.
+    # Other platforms (macOS): the standard PyPI build, with MPS on Apple Silicon.
+    "torch==2.11.0; sys_platform == 'linux'",
+    "torch; sys_platform != 'linux'",
+    "transformers",  # ByT5 for the DEEP approach
     "sacrebleu",
+    "bleurt-pytorch",
+    "peft>=0.22.0",
 ]
 
 [dependency-groups]
@@ -46,3 +52,11 @@ testpaths = ["tests"]
 
 [tool.uv.sources]
 easy-vitpose = { git = "https://github.com/JunkyByte/easy_ViTPose.git", rev = "bb9860359e55b099a507c8000e360d48a27cc36d" }
+# Only torch comes from PyTorch's CUDA 12.8 index, and only on Linux.
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux'" }]
+bleurt-pytorch = { git = "https://github.com/lucadiliello/bleurt-pytorch.git" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
