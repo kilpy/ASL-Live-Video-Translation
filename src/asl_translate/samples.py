@@ -18,7 +18,7 @@ import pandas as pd
 from asl_translate.config import REPO_ROOT, load_config
 from asl_translate.data import DataManager, annotation_path, load_annotations, verify
 from asl_translate.pose import PARTS, MediaPipeEstimator
-from asl_translate.video import open_shard, read_frames
+from asl_translate.video import open_shard, read_source_frames
 
 OUT_DIR = REPO_ROOT / "reports" / "samples"  # git-ignored: contains signers' faces
 NUM_CLIPS, NUM_FRAMES = 4, 5
@@ -121,8 +121,8 @@ def main() -> None:
             }
             cap.release()
 
-            sampled = list(read_frames(path, data["fps"], start=clip["START_REALIGNED"],
-                                       end=clip["END_REALIGNED"]))
+            sampled = list(read_source_frames(path, start=clip["START_REALIGNED"],
+                                       end=clip["END_REALIGNED"], stride=2))
             if not sampled:
                 print(f"Skipping {clip['SENTENCE_NAME']}: no frames in aligned time range")
                 continue
@@ -138,7 +138,7 @@ def main() -> None:
                 "clip": clip["SENTENCE_NAME"],
                 "sentence": clip["SENTENCE"],
                 "csv_duration_s": round(clip["DURATION"], 2),
-                "clip_duration_s": round(len(frames) / data["fps"], 2),
+                "clip_duration_s": round(len(frames) * 2 / source["fps"], 2),
                 "source": source,
                 "array_shape": list(marks.shape),
                 "array_mb": round(marks.nbytes / 1e6, 2),

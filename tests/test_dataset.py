@@ -133,3 +133,13 @@ def test_download_videos_selects_split_shards_at_pinned_revision(tmp_path, monke
     DataManager(data).download_videos(["train"])
     assert [call["filename"] for call in calls] == ["train/a.zip", "train/b.zip"]
     assert all(call["revision"] == "pinned" and call["local_dir"] == tmp_path for call in calls)
+
+
+def test_signer_id_reads_full_code_and_rejects_unrecognized_names():
+    from asl_translate.data import signer_id
+
+    assert signer_id("--7E2sU6zP4_10-5-rgb_front") == "5"
+    assert signer_id("example_12-10-rgb_front") == "10"
+    for invalid in ("example_12-10-rgb_side", "example_12-6-rgb_front", "example"):
+        with pytest.raises(ValueError, match="Unrecognized"):
+            signer_id(invalid)

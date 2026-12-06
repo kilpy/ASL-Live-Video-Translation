@@ -135,7 +135,7 @@ def main() -> None:
     frames = load_splits(data)
     if not frames:
         raise SystemExit("No annotations found; run `python -m asl_translate.data annotations`")
-    summary = summarize(frames, data["fps"])
+    summary = summarize(frames, data["eda_reference_fps"])
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     (REPORT_DIR / "summary.json").write_text(json.dumps(summary, indent=2))

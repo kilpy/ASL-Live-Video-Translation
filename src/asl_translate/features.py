@@ -67,7 +67,7 @@ def process_video(data: dict, split: str, video: str, shard: str, member: str,
                   sentences: list[tuple[str, float, float]], sources: list[str]) -> tuple[str, int, float, str]:
     """Extract each requested sentence from one video and remove its temporary copy."""
     from asl_translate.pose import get_pose_estimator, prepare
-    from asl_translate.video import read_frames
+    from asl_translate.video import read_source_frames, source_fps
 
     started, frames = time.time(), 0
     tmp = None
@@ -80,6 +80,7 @@ def process_video(data: dict, split: str, video: str, shard: str, member: str,
         with (open_shard(data, shard) as f, zipfile.ZipFile(f) as archive,
               archive.open(member) as src, open(tmp, "wb") as dst):
             shutil.copyfileobj(src, dst, length=1 << 22)
+        fps = source_fps(tmp)
         errors = []
         for source in sources:
             pending = [(name, start, end) for name, start, end in sentences
@@ -90,7 +91,7 @@ def process_video(data: dict, split: str, video: str, shard: str, member: str,
                 estimator = get_pose_estimator(source)
                 for name, start, end in pending:
                     holistic_path, model_path = paths_for(data, split, name, source)
-                    sampled = read_frames(tmp, data["fps"], start=start, end=end)
+                    sampled = read_source_frames(tmp, start=start, end=end, stride=2)
                     holistic = estimator.extract(sampled, data["interim"] / "frames")
                     if len(holistic) == 0:
                         print(f"skipped {name}: no frames between {start:.2f}s and {end:.2f}s",
@@ -102,6 +103,7 @@ def process_video(data: dict, split: str, video: str, shard: str, member: str,
                         result = reduce(holistic, data["features"])
                     else:
                         result = prepare(holistic)
+                    result.update(source_fps=np.float32(fps), fps=np.float32(fps / 2))
                     model_path.parent.mkdir(parents=True, exist_ok=True)
                     partial = model_path.with_suffix(".partial")
                     try:
@@ -201,8 +203,9 @@ def build_smoke(data: dict, source: str = "mediapipe") -> None:
         dirs.append(out)
         size = sum(p.stat().st_size for p in out.iterdir()) / 1e6
         print(f"smoke/{split}: {len(names)} sentences, {size:.1f} MB")
-    if source != "mediapipe":
-        dirs.append(data["processed"] / folder(source) / "metadata.json")
+    metadata = data["processed"] / folder(source) / "metadata.json"
+    if source != "mediapipe" or metadata.exists():
+        dirs.append(metadata)
     record(dirs, {"extraction": extraction_info()} if source == "mediapipe" else None)
 
 
@@ -211,8 +214,9 @@ def record_landmarks(data: dict, splits: list[str], source: str = "mediapipe") -
     from asl_translate.pose import folder
     dirs = [data["processed"] / folder(source) / s for s in splits
             if (data["processed"] / folder(source) / s).exists()]
-    if source != "mediapipe":
-        dirs.append(data["processed"] / folder(source) / "metadata.json")
+    metadata = data["processed"] / folder(source) / "metadata.json"
+    if source != "mediapipe" or metadata.exists():
+        dirs.append(metadata)
     record(dirs, {"extraction": extraction_info()} if source == "mediapipe" else None)
 
 
@@ -236,8 +240,7 @@ def main() -> None:
     if args.step == "extract":
         from asl_translate.pose import check_metadata
         for source in sources:
-            if source != "mediapipe":
-                check_metadata(data, source)
+            check_metadata(data, source)
         succeeded = extract_splits(data, args.splits, args.limit, args.workers, args.offset, sources)
         if not succeeded:
             raise SystemExit("Extraction failed for one or more videos; rerun to retry")

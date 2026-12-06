@@ -22,7 +22,14 @@ SHOULDERS = {"mediapipe": (1, 2), "openpose": (5, 2), "vitpose": (5, 6),
 
 def extraction_metadata(data: dict, source: str) -> dict:
     """Fingerprint all model weights before resuming a source's extraction."""
-    if source == "openpose":
+    if source == "mediapipe":
+        if not MODEL_PATH.exists():
+            MODEL_PATH.parent.mkdir(exist_ok=True)
+            urllib.request.urlretrieve(MODEL_URL, MODEL_PATH)
+        files = {"pose_weights": MODEL_PATH}
+        runtime = {"backend": "MediaPipe Holistic", "mediapipe": version("mediapipe"),
+                   "opencv": cv2.__version__, "model": MODEL_URL}
+    elif source == "openpose":
         exe = os.environ.get("ASL_OPENPOSE_BIN")
         models = os.environ.get("ASL_OPENPOSE_MODELS")
         if not exe or not models:
@@ -60,7 +67,8 @@ def extraction_metadata(data: dict, source: str) -> dict:
     code_hashes = {"pose": sha256(Path(__file__)),
                    "video": sha256(Path(__file__).with_name("video.py")),
                    "features": sha256(Path(__file__).with_name("features.py"))}
-    return {"source": source, "fps": data["fps"], "source_revision": data["source_hub"]["revision"],
+    return {"source": source, "sampling": "every_other_source_frame",
+            "source_revision": data["source_hub"]["revision"],
             "runtime": runtime, "sha256": {key: sha256(path) for key, path in files.items()},
             "code_sha256": code_hashes,
             "confidence_threshold": 0.05}
@@ -76,7 +84,9 @@ def check_metadata(data: dict, source: str) -> Path:
         if previous != metadata:
             raise ValueError(f"{path} does not match the selected model/runtime; use a new data root")
     else:
-        if root.exists() and any(root.rglob("*.npz")):
+        existing = (any((root / split).glob('*.npz')) for split in ('train', 'val', 'test'))
+        has_features = any(existing) if source == 'mediapipe' else any(root.rglob('*.npz'))
+        if has_features:
             raise ValueError(f"Existing {source} features have no metadata: {root}")
         root.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(metadata, indent=2) + "\n")
@@ -296,22 +306,48 @@ class RTMEstimator(PoseEstimator):
         detector, estimator = self._model(self.source)
         rows = []
         for _, frame in frames:
-            h, w = frame.shape[:2]
             boxes = detector(frame)
-            if len(boxes) == 0:
-                rows.append(np.full((65, 3), np.nan, dtype=np.float32))
-                continue
-            # The largest detected person is the signer in the frontal recordings.
-            areas = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
-            best = int(np.argmax(areas))
-            points, scores = estimator(frame, bboxes=boxes[best:best + 1])
-            if points.shape != (1, 133, 2) or scores.shape != (1, 133):
-                raise ValueError(f"Unexpected whole-body shapes: {points.shape}, {scores.shape}")
-            keep = np.r_[0:23, 91:133]
-            coords = points[0, keep].astype(np.float32)
-            coords /= [w, h]
-            rows.append(np.column_stack((coords, scores[0, keep])).astype(np.float32))
+            rows.append(self._pose_frame(frame, boxes, estimator))
         return np.stack(rows) if rows else np.empty((0, 65, 3), dtype=np.float32)
+
+    @staticmethod
+    def _pose_frame(frame, boxes, estimator):
+        if len(boxes) == 0:
+            return np.full((65, 3), np.nan, dtype=np.float32)
+        h, w = frame.shape[:2]
+        areas = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
+        best = int(np.argmax(areas))
+        points, scores = estimator(frame, bboxes=boxes[best:best + 1])
+        if points.shape != (1, 133, 2) or scores.shape != (1, 133):
+            raise ValueError(f"Unexpected whole-body shapes: {points.shape}, {scores.shape}")
+        keep = np.r_[0:23, 91:133]
+        coords = points[0, keep].astype(np.float32)
+        coords /= [w, h]
+        return np.column_stack((coords, scores[0, keep])).astype(np.float32)
+
+    @classmethod
+    def extract_together(cls, frames, sources):
+        """Share one detector across RTM pose models while isolating model failures."""
+        models, errors = {}, {}
+        for source in sources:
+            try:
+                models[source] = cls._model(source)
+            except Exception as exc:  # noqa: BLE001 - retain other pose results
+                errors[source] = f'{type(exc).__name__}: {exc}'
+        rows = {source: [] for source in models}
+        for _, frame in frames:
+            if not models:
+                break
+            detector = next(iter(models.values()))[0]
+            boxes = detector(frame)
+            for source, (_, estimator) in list(models.items()):
+                try:
+                    rows[source].append(cls._pose_frame(frame, boxes, estimator))
+                except Exception as exc:  # noqa: BLE001 - retain other pose results
+                    errors[source] = f'{type(exc).__name__}: {exc}'
+                    del models[source]
+        return ({source: np.stack(rows[source]) if rows[source] else
+                 np.empty((0, 65, 3), dtype=np.float32) for source in models}, errors)
 
 
 def get_pose_estimator(source: str) -> PoseEstimator:

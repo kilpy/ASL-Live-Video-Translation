@@ -56,6 +56,7 @@ def test_chunk_does_not_record_incomplete_split(monkeypatch):
     calls = []
     monkeypatch.setattr(sys, "argv", ["features", "extract", "--offset", "10", "--limit", "5"])
     monkeypatch.setattr(features, "load_config", lambda: {"data": {}})
+    monkeypatch.setattr("asl_translate.pose.check_metadata", lambda *_: None)
     monkeypatch.setattr(features, "extract_splits", lambda *args: calls.append(args) or True)
     monkeypatch.setattr(features, "record_landmarks", lambda *_: calls.append("record"))
     features.main()
@@ -170,6 +171,8 @@ def test_feature_download_uses_selected_source_and_split(tmp_path, monkeypatch):
     result = data_module.DataManager(data).download_features("openpose", ["test"])
     assert result == [tmp_path / "landmarks/openpose/test"]
     assert "landmarks/openpose/test/*.npz" in calls[0]
+    assert "signers.csv" in calls[0]
+    assert tmp_path / "signers.csv" in calls[1]
     assert tmp_path / "landmarks/openpose/metadata.json" in calls[1]
 
 
@@ -305,11 +308,13 @@ def test_process_video_uses_estimator_and_preserves_saved_layout(tmp_path, monke
     _, frames, _, error = features.process_video(
         data, "val", "video", "shard.zip", "video.mp4", [("sentence", 0.0, 1.0)], ["rtmw"])
     assert not error
-    assert frames == calls[0][0] == 15
+    assert frames == calls[0][0] == 13
     with np.load(tmp_path / "processed/landmarks/rtmw/val/sentence.npz") as result:
         assert result["points"].shape == (frames, 65, 2)
         assert result["detected"].shape == (frames, 65)
         assert result["confidence"].shape == (frames, 65)
+        assert result["source_fps"] == 24
+        assert result["fps"] == 12
 
 
 def test_multi_estimator_reuses_video_and_resumes_after_failure(tmp_path, monkeypatch):
@@ -338,7 +343,8 @@ def test_multi_estimator_reuses_video_and_resumes_after_failure(tmp_path, monkey
             return np.full((1, 65, 3), 0.5, dtype=np.float32)
 
     monkeypatch.setattr(pose, "get_pose_estimator", Estimator)
-    monkeypatch.setattr(video, "read_frames", lambda *args, **kwargs: iter([(0, "frame")]))
+    monkeypatch.setattr(video, "source_fps", lambda *_: 24.)
+    monkeypatch.setattr(video, "read_source_frames", lambda *args, **kwargs: iter([(0, "frame")]))
     real_open = features.open_shard
     opens = []
     monkeypatch.setattr(features, "open_shard", lambda *args: (opens.append(1), real_open(*args))[1])
@@ -354,3 +360,14 @@ def test_multi_estimator_reuses_video_and_resumes_after_failure(tmp_path, monkey
     assert calls == ["rtmw", "dwpose", "dwpose"]
     assert (tmp_path / "processed/landmarks/dwpose/train/sentence.npz").is_file()
     assert len(opens) == 2
+
+
+def test_mediapipe_cannot_resume_older_features_without_sampling_metadata(tmp_path, monkeypatch):
+    from asl_translate import pose
+
+    root = tmp_path / 'landmarks/train'
+    root.mkdir(parents=True)
+    (root / 'old.npz').touch()
+    monkeypatch.setattr(pose, 'extraction_metadata', lambda *_: {'sampling': 'every_other_source_frame'})
+    with pytest.raises(ValueError, match='no metadata'):
+        pose.check_metadata({'processed': tmp_path}, 'mediapipe')

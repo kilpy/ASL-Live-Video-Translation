@@ -34,6 +34,7 @@ name = "asl-translate"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "filelock" },
     { name = "huggingface-hub" },
     { name = "matplotlib" },
     { name = "mediapipe" },
@@ -70,6 +71,7 @@ vitpose = [
 
 [package.metadata]
 requires-dist = [
+    { name = "filelock" },
     { name = "huggingface-hub", specifier = ">=2.4.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "mediapipe" },

@@ -57,9 +57,17 @@ test = dataset["test"]  # not available for mediapipe
 ```
 
 Pass `split="train"`, `"validation"`, or `"test"` to load a single split. Rows contain a sentence
-ID, landmark coordinates, and detection flags; ViTPose, RTMW, and DWPose also include confidence
-scores. Translation text is not included. The pose sources use different landmark layouts, so
+ID, `signer_id`, landmark coordinates, and detection flags; ViTPose, RTMW, and DWPose also include
+confidence scores. Signer IDs are inferred from the number before `-rgb_front` in the sentence ID;
+video counts match the How2Sign paper's [supplementary table](https://openaccess.thecvf.com/content/CVPR2021/supplemental/Duarte_How2Sign_A_Large-Scale_CVPR_2021_supplemental.pdf)
+for validation and test, and differ by one training video. The paper does not document the filename
+convention explicitly. A `signers.csv` file also maps published sentence IDs to these codes.
+Translation text is not included. The pose sources use different landmark layouts, so
 train a separate model for each.
+
+For the Sports and Fitness dataset, use `load_dataset(..., "sports_mediapipe", split="train")`;
+the other configurations are `sports_vitpose`, `sports_rtmw`, and `sports_dwpose`. These include
+train, validation, and test splits, sentence text, and source and feature frame rates.
 
 To generate features, prepare the data and run extraction (the test split is opt-in):
 
@@ -72,7 +80,9 @@ uv run python -m asl_translate.features extract --pose_estimator mediapipe vitpo
 
 The `videos` command caches the pinned source ZIPs under `raw/`; repeat it to resume downloads.
 Extraction uses each cached video for all selected estimators, running them sequentially and
-skipping features already saved for each. Without cached ZIPs, videos are streamed. The default
+skipping features already saved for each. New extractions keep every other source frame and save
+the source and feature frame rates. Existing 15 fps extractions need a new data root. Without
+cached ZIPs, videos are streamed. The default
 split lists are still the filtered baseline subset. Use `--offset` and `--limit` for chunks;
 run again without them to record the completed split.
 For RTMW or DWPose, install `uv sync --group rtm` and place `yolox-tiny.onnx` and
@@ -85,9 +95,25 @@ and set `ASL_VITPOSE_MODEL` and `ASL_VITPOSE_DETECTOR` to their paths. OpenPose 
 [executable and models](https://github.com/CMU-Perceptual-Computing-Lab/openpose/blob/master/doc/installation/0_index.md),
 configured with `ASL_OPENPOSE_BIN` and `ASL_OPENPOSE_MODELS`.
 
-Completed features can be published with `uv run python -m asl_translate.data upload --pose_estimator rtmw`.
-Existing non-MediaPipe extractions cannot be resumed if their recorded model, runtime, or code
-fingerprints change.
+The Sports and Fitness workflow uses the pinned [topic tables](https://doi.org/10.34810/DATA693).
+Install its optional runtimes together and run:
+
+```bash
+uv sync --group rtm --group vitpose --group parquet
+uv run python -m asl_translate.sports --download-topics --topics data/sports_fitness/source --video-index /path/to/video_index.json --output data/sports_fitness/candidates
+uv run --group rtm --group vitpose python -m asl_translate.sports_extract extract --candidates data/sports_fitness/candidates --video-index /path/to/video_index.json --output data/sports_fitness/processed --cache data/sports_fitness/cache
+uv run python -m asl_translate.sports_extract finalize --candidates data/sports_fitness/candidates --video-index /path/to/video_index.json --output data/sports_fitness/processed
+uv run --group parquet python -m asl_translate.sports_extract export-parquet --candidates data/sports_fitness/candidates --video-index /path/to/video_index.json --output data/sports_fitness/processed
+uv run python -m asl_translate.models.train --sports-root data/sports_fitness/processed --pose_estimator rtmw
+```
+
+This workflow checks 50 decoded source frames and 10 words, excludes uncertain topics, uses at
+most 10 GB for its single-worker local video cache, and preserves per-sentence source and feature
+frame rates. It streams selected videos from pinned archives and prefetches the next video when
+there is room in the cache. Use `--max-videos 1` for a pilot. It requires the four model runtimes and weights
+described above. Extraction settings and input hashes are pinned for safe resumption.
+After export, `sports_extract stage-release` prepares a reviewable Hugging Face release; use
+`sports_extract publish` with the dataset ID and pinned parent revision to publish it.
 
 ## Results
 

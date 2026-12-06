@@ -12,6 +12,7 @@ dependencies = [
     "pandas>=3.1.0",
     "matplotlib>=3.11.2",
     "huggingface-hub>=2.4.0",
+    "filelock",
     "torch",
     "sacrebleu",
 ]

@@ -156,6 +156,14 @@ def make_splits(frames: dict[str, pd.DataFrame], cfg: dict,
     return vocab, chosen
 
 
+def signer_id(sentence_id: str) -> str:
+    """Read the signer code from a How2Sign green-screen sentence identifier."""
+    match = re.fullmatch(r".+-([0-9]+)-rgb_front", sentence_id)
+    if match is None or match.group(1) not in {"1", "2", "3", "4", "5", "8", "9", "10", "11"}:
+        raise ValueError(f"Unrecognized How2Sign sentence identifier: {sentence_id}")
+    return match.group(1)
+
+
 def convert_partition(source: str, source_dir: Path, output: Path) -> int:
     """Convert NPZ arrays losslessly, retaining their source-specific shape and dtype."""
     import pyarrow as pa
@@ -164,7 +172,8 @@ def convert_partition(source: str, source_dir: Path, output: Path) -> int:
     files = sorted(source_dir.glob("*.npz"))
     if not files:
         raise ValueError(f"No feature files found in {source_dir}")
-    fields = [pa.field("sentence_id", pa.string()),
+    fields = [pa.field("sentence_id", pa.string()), pa.field("signer_id", pa.string()),
+              pa.field("source_fps", pa.float32()), pa.field("fps", pa.float32()),
               pa.field("points", pa.list_(pa.list_(pa.list_(pa.float16())))),
               pa.field("detected", pa.list_(pa.list_(pa.bool_())))]
     if source != "mediapipe":
@@ -187,7 +196,10 @@ def convert_partition(source: str, source_dir: Path, output: Path) -> int:
                     if source != "mediapipe" and (data["confidence"].dtype != np.float16
                             or data["confidence"].shape != (len(points), count)):
                         raise ValueError(f"Unexpected confidence shape or dtype in {path}")
-                    rows.append({"sentence_id": path.stem, **{k: data[k].tolist() for k in keys}})
+                    rows.append({"sentence_id": path.stem, "signer_id": signer_id(path.stem),
+                                 "source_fps": float(data["source_fps"]) if "source_fps" in data else None,
+                                 "fps": float(data["fps"]) if "fps" in data else None,
+                                 **{k: data[k].tolist() for k in keys}})
             writer.write_table(pa.Table.from_pylist(rows, schema=schema))
     return len(files)
 
@@ -314,7 +326,7 @@ class DataManager:
         hub = data["processed_hub"]
         if not hub.get("revision"):
             raise SystemExit("Set data.processed_hub.revision to the dataset commit to download")
-        patterns = ["splits/*"] + [f"{folder(source, smoke)}/{split}/*.npz" for split in splits]
+        patterns = ["splits/*", "signers.csv"] + [f"{folder(source, smoke)}/{split}/*.npz" for split in splits]
         metadata = root / folder(source) / "metadata.json"
         if source != "mediapipe":
             patterns.append(f"{folder(source)}/metadata.json")
@@ -323,7 +335,7 @@ class DataManager:
         missing = [str(path) for path in paths if not path.is_dir() or not any(path.glob("*.npz"))]
         if missing:
             raise SystemExit(f"Feature files absent at pinned dataset revision: {missing}")
-        verify([root / "splits" / "vocab.txt"] + paths +
+        verify([root / "splits" / "vocab.txt", root / "signers.csv"] + paths +
                ([metadata] if source != "mediapipe" else []))
         return paths
 
@@ -345,7 +357,7 @@ class DataManager:
 
         processed = self.data["processed"]
         parts = ["splits", "video_index.json"] + [f"{folder(source)}/{s}" for s in splits]
-        if source != "mediapipe":
+        if source != "mediapipe" or (processed / folder(source) / "metadata.json").exists():
             parts.append(f"{folder(source)}/metadata.json")
         if smoke or (source == "mediapipe" and splits == ["train", "val"]):
             parts += [f"{folder(source, True)}/{s}" for s in ("train", "val")]

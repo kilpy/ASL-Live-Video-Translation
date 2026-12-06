@@ -12,18 +12,28 @@ import json
 import platform
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import sacrebleu
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
 from asl_translate.config import CONFIG_PATH, REPO_ROOT, get_device, load_config, set_seed
-from asl_translate.data import (DataManager, annotation_path, load_annotations, manifest_key,
-                                read_manifest, tokenize, verify)
+from asl_translate.data import (
+    DataManager,
+    annotation_path,
+    build_vocab,
+    load_annotations,
+    manifest_key,
+    read_manifest,
+    sha256,
+    tokenize,
+    verify,
+)
 from asl_translate.models.baseline import Seq2Seq
 from asl_translate.pose import SHOULDERS, folder
 
@@ -50,6 +60,52 @@ def ensure_data(data: dict, smoke: bool, source: str = "mediapipe") -> list[Path
         raise SystemExit(f"Missing feature data at pinned dataset revision: {missing}")
     verify([annotation_path(data, s) for s in ("train", "val")] + needed)
     return needed
+
+
+def ensure_sports_data(root: Path, source: str) -> tuple[list[Path], dict[str, str]]:
+    """Validate a finalized sports dataset and return its texts and tracked paths."""
+    summary = json.loads((root / 'summary.json').read_text())
+    if source not in summary['sources'] or summary['sampling'] != 'every_other_source_frame':
+        raise ValueError('Sports dataset does not contain the requested sampling and source')
+    required = {'metadata.csv', 'splits/vocab.txt', *(f'splits/{s}.txt' for s in ('train', 'val', 'test'))}
+    if not required.issubset(summary['artifacts']):
+        raise ValueError('Sports dataset is missing artifact checksums')
+    for relative, expected in summary['artifacts'].items():
+        path = root / relative
+        if not path.is_file() or sha256(path) != expected:
+            raise ValueError(f'Sports dataset artifact changed: {relative}')
+    metadata = pd.read_csv(root / 'metadata.csv', keep_default_na=False)
+    if metadata['sentence_id'].duplicated().any():
+        raise ValueError('Duplicate sentence IDs in sports metadata')
+    texts = dict(zip(metadata['sentence_id'], metadata['text']))
+    train_ids = []
+    needed = [root / 'summary.json', root / 'extraction_metadata.json', root / 'metadata.csv',
+              root / 'splits' / 'vocab.txt']
+    for split in ('train', 'val'):
+        path = root / 'splits' / f'{split}.txt'
+        names = path.read_text().splitlines()
+        if len(names) != len(set(names)) or len(names) != summary['counts'][split]:
+            raise ValueError(f'Invalid sports split: {split}')
+        if set(names) != set(metadata.loc[metadata['split'] == split, 'sentence_id']):
+            raise ValueError(f'Sports metadata does not match the {split} split')
+        feature_dir = root / folder(source) / split
+        if {p.stem for p in feature_dir.glob('*.npz')} != set(names):
+            raise ValueError(f'Sports features do not match the {split} split')
+        if split == 'train':
+            train_ids = names
+        for name in names:
+            status = json.loads((root / 'status' / split / f'{name}.json').read_text())
+            feature = root / folder(source) / split / f'{name}.npz'
+            if (status.get('status') != 'complete' or status.get('source_frames', 0) < 50
+                    or len(tokenize(texts[name])) < 10 or not feature.is_file()
+                    or sha256(feature) != status.get('features', {}).get(source, {}).get('sha256')):
+                raise ValueError(f'Invalid sports feature or metadata: {name}')
+        needed.extend([path, root / folder(source) / split])
+    tokens = [tokenize(texts[name]) for name in train_ids]
+    vocab = build_vocab(pd.DataFrame({'TOKENS': tokens}), sum(map(len, tokens)))
+    if (root / 'splits' / 'vocab.txt').read_text().splitlines() != vocab:
+        raise ValueError('Sports vocabulary differs from its training sentences')
+    return needed, texts
 
 
 def normalize(points: np.ndarray, source: str = "mediapipe") -> np.ndarray:
@@ -112,7 +168,7 @@ def evaluate(model: Seq2Seq, loader: DataLoader, itos: list[str], words: dict[st
 
 def git(*args: str) -> str:
     """Run a Git command in the repository and return its standard output."""
-    return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True,
+    return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, check=False,
                           text=True).stdout.strip()
 
 
@@ -125,7 +181,10 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=None, help="default: first seed in config")
     parser.add_argument("--device", default=None, help="override training.device: cpu, mps, cuda, or auto")
     parser.add_argument("--pose_estimator", choices=list(SHOULDERS), default="mediapipe")
+    parser.add_argument("--sports-root", type=Path, help="finalized sports processed-data directory")
     args = parser.parse_args()
+    if args.sports_root and args.smoke:
+        parser.error('--smoke is not available for the sports dataset')
 
     cfg = load_config(args.approach)
     seed = cfg["seeds"][0] if args.seed is None else args.seed
@@ -137,13 +196,17 @@ def main() -> None:
     # the results log itself is expected to change between runs, so it doesn't count as dirty
     dirty = bool(git("status", "--porcelain", "--", ".", ":!reports/results.jsonl"))
 
-    used = ensure_data(data, args.smoke, args.pose_estimator)
+    if args.sports_root:
+        data = {**data, 'processed': args.sports_root}
+        used, sentences = ensure_sports_data(args.sports_root, args.pose_estimator)
+    else:
+        used = ensure_data(data, args.smoke, args.pose_estimator)
+        sentences = {}
+        for split in ('train', 'val'):
+            df = load_annotations(data, split)
+            sentences.update(zip(df['SENTENCE_NAME'], df['SENTENCE']))
     itos = [PAD, BOS, EOS, UNK] + (data["processed"] / "splits" / "vocab.txt").read_text().split()
     words = {w: i for i, w in enumerate(itos)}
-    sentences = {}
-    for split in ("train", "val"):
-        df = load_annotations(data, split)
-        sentences.update(zip(df["SENTENCE_NAME"], df["SENTENCE"]))
     root = data["processed"] / folder(args.pose_estimator, args.smoke)
     splits = {s: load_split(root / s, sentences, words, train_cfg["max_frames"],
                             train_cfg["max_tokens"], args.pose_estimator) for s in ("train", "val")}
@@ -177,17 +240,24 @@ def main() -> None:
 
     metrics = evaluate(model, loaders["val"], itos, words, device, train_cfg["max_tokens"])
     run_dir = cfg["run_dir"] / ("smoke" if args.smoke else "full") / f"seed_{seed}"
-    if args.pose_estimator != "mediapipe":
+    if args.sports_root:
+        run_dir = cfg['run_dir'] / 'sports' / args.pose_estimator / f'seed_{seed}'
+    elif args.pose_estimator != "mediapipe":
         run_dir = cfg["run_dir"] / args.pose_estimator / ("smoke" if args.smoke else "full") / f"seed_{seed}"
     run_dir.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), run_dir / "model.pt")
 
-    manifest = read_manifest()["files"]
-    data_keys = sorted(manifest_key(p) for p in used)
+    if args.sports_root:
+        hashes = {p.relative_to(args.sports_root).as_posix(): sha256(p) for p in used}
+    else:
+        manifest = read_manifest()['files']
+        hashes = {manifest_key(p): manifest[manifest_key(p)] for p in used}
+    data_keys = sorted(hashes)
     result = {
-        "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "time": datetime.now(UTC).isoformat(timespec="seconds"),
         "approach": args.approach,
         "source": args.pose_estimator,
+        "dataset": "sports" if args.sports_root else "baseline",
         "smoke": args.smoke,
         "seed": seed,
         "split": "val",
@@ -200,7 +270,7 @@ def main() -> None:
         # normalize line endings: Windows checkouts use CRLF, which would change a raw-byte hash
         "config_sha256": hashlib.sha256(
             CONFIG_PATH.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
-        "data_sha256": hashlib.sha256("".join(manifest[k] for k in data_keys).encode()).hexdigest(),
+        "data_sha256": hashlib.sha256("".join(hashes[k] for k in data_keys).encode()).hexdigest(),
         "data": data_keys,
         "device": str(device),
         "hardware": f"{platform.platform()} {platform.processor()}",
