@@ -219,7 +219,7 @@ class GRUEncoder(nn.Module):
         self.gru = PoseGRUEncoder(in_dim, d, hidden, layers, True, dropout)
 
     def forward(self, frames, pad):
-        return self.gru(frames), pad
+        return self.gru(frames, pad), pad
 
 
 # ---------------------------------------------------------------- decoding helpers

@@ -2,6 +2,20 @@ import numpy as np
 import pytest
 import torch
 
+
+def test_pose_encoders_ignore_padding():
+    from asl_translate.models.baseline import PoseGRUEncoder as LegacyEncoder
+    from asl_translate.models.encoders import PoseGRUEncoder
+
+    torch.manual_seed(0)
+    frames = torch.randn(1, 5, 8)
+    padded = torch.cat([frames, torch.zeros(1, 4, 8)], dim=1)
+    for cls in (LegacyEncoder, PoseGRUEncoder):
+        encoder = cls(8, 16, 8, 2, True, 0.0).eval()
+        alone = encoder(frames, torch.zeros(1, 5, dtype=torch.bool))
+        with_padding = encoder(padded, torch.arange(9)[None] >= 5)[:, :5]
+        assert torch.allclose(alone, with_padding, atol=1e-6)
+
 from asl_translate.models.decoders import ByT5Decoder
 from asl_translate.models.seq2seq import Seq2Seq
 from asl_translate.models.train import frame_features

@@ -20,12 +20,19 @@ class PoseGRUEncoder(nn.Module):
                           dropout=dropout if layers > 1 else 0.0)
         self.out = nn.Linear(hidden * (2 if bidirectional else 1), d_model)
 
-    def forward(self, frames: torch.Tensor) -> torch.Tensor:
+    def forward(self, frames: torch.Tensor, frame_pad: torch.Tensor | None = None) -> torch.Tensor:
         # frames: (B, T, F). Padded frames are zeros; the decoder masks them out with
         # memory_key_padding_mask.
         """Encode frame features of shape (B, T, F) as (B, T, D)."""
         x = self.proj(frames)       # (B, T, D)
-        hidden, _ = self.gru(x)     # (B, T, 2H): forward and backward states concatenated
+        if frame_pad is None:
+            hidden, _ = self.gru(x)
+        else:
+            lengths = (~frame_pad).sum(dim=1).clamp(min=1).cpu()
+            packed = nn.utils.rnn.pack_padded_sequence(x, lengths, batch_first=True, enforce_sorted=False)
+            hidden, _ = self.gru(packed)
+            hidden, _ = nn.utils.rnn.pad_packed_sequence(hidden, batch_first=True,
+                                                         total_length=frames.size(1))
         return self.out(hidden)     # (B, T, D): the "memory" the decoder attends to
 
 
@@ -70,7 +77,7 @@ class Seq2Seq(nn.Module):
         frames: (B, T, F); frame_pad: (B, T); tokens: (B, L) = BOS w1 ... wn EOS, padded.
         Returns (B, L-1, V): the prediction for tokens[:, 1:] from tokens[:, :-1].
         """
-        memory = self.encoder(frames)                                       # (B, T, D)
+        memory = self.encoder(frames, frame_pad)                            # (B, T, D)
         return self.decode(tokens[:, :-1], memory, frame_pad)               # (B, L-1, V)
 
     @torch.no_grad()
@@ -81,7 +88,7 @@ class Seq2Seq(nn.Module):
         frames: (B, T, F); frame_pad: (B, T).
         Returns ids (B, S) without BOS and their log-probabilities (B, S), S <= max_len - 1.
         """
-        memory = self.encoder(frames)                                       # (B, T, D)
+        memory = self.encoder(frames, frame_pad)                            # (B, T, D)
         tokens = torch.full((frames.size(0), 1), bos, dtype=torch.long,
                             device=frames.device)                           # (B, 1)
         logps = []

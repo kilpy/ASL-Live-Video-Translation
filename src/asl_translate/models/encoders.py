@@ -20,9 +20,12 @@ class PoseGRUEncoder(nn.Module):
         self.out = nn.Linear(hidden * (2 if bidirectional else 1), d_model)
 
     def forward(self, frames: torch.Tensor, frame_pad: torch.Tensor) -> torch.Tensor:
-        # Padded frames are zeros; the decoder masks them out of attention.
         x = self.proj(frames)       # (B, T, D)
-        hidden, _ = self.gru(x)     # (B, T, 2H): forward and backward states concatenated
+        lengths = (~frame_pad).sum(dim=1).clamp(min=1).cpu()
+        packed = nn.utils.rnn.pack_padded_sequence(x, lengths, batch_first=True, enforce_sorted=False)
+        hidden, _ = self.gru(packed)
+        hidden, _ = nn.utils.rnn.pad_packed_sequence(hidden, batch_first=True,
+                                                     total_length=frames.size(1))
         return self.out(hidden)     # (B, T, D)
 
 
