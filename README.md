@@ -1,7 +1,12 @@
 # ASL Live Video Translation
 
-ASL-to-English sentence translation from video, developed toward real-time webcam use. The current
-baseline uses a pose GRU encoder and Transformer decoder.
+ASL-to-English sentence translation from video, developed toward real-time webcam use. Two
+approaches are implemented:
+
+- **Baseline:** a pose GRU encoder and Transformer decoder on MediaPipe landmarks.
+- **DEEP:** frozen [SHuBERT](https://arxiv.org/abs/2411.16765) features (from DINOv2 face and hand
+  crops plus body pose) combined by a learned fusion layer, decoded to English by a fine-tuned
+  ByT5-small.
 
 ## Setup
 
@@ -115,20 +120,102 @@ described above. Extraction settings and input hashes are pinned for safe resump
 After export, `sports_extract stage-release` prepares a reviewable Hugging Face release; use
 `sports_extract publish` with the dataset ID and pinned parent revision to publish it.
 
+### DEEP features and splits
+
+DEEP reads cached SHuBERT features (one `(12 layers, frames, 768)` array per sentence) from
+`data/interim/shubert_cluster/`. These were produced on the Explorer cluster: clips cut at 15 fps
+(`asl_translate.clips`), SHuBERT's preprocessing for crops, landmarks, and DINOv2 features
+(`cluster/shubert/`), then SHuBERT itself via a plain-PyTorch port of the original fairseq model
+(`asl_translate.shubert_features`, weights in `models/shubert/shubert_state_dict.pt`).
+
+- **Full training set (`all_train`):** every How2Sign train sentence; 29,297 of 31,165 had usable
+  video (the rest come from videos missing in the mirror, or have timestamps past the video's end).
+- **Sports and Fitness (`sports_*`):** split lists built by `asl_translate.make_sports_splits` from
+  `sports/metadata.csv` in the processed dataset (commit `cc13431f`): 4,080 train, 315 validation,
+  366 test. No Sports validation sentence appears in the full training set.
+
 ## Results
 
-| Run | Train | Validation | BLEU | Mean confidence | Device | Commit |
-|---|---:|---:|---:|---:|---|---|
-| Baseline smoke | 50 | 10 | 0.00 | 0.09 | CPU | `e60575c` |
-| Baseline full, seed 0 | 1,994 | 298 | 1.29 | 0.46 | CPU | `ad04be0` |
+All scores are validation BLEU (lowercased, tokenized text). DEEP decodes with beam search (width 4)
+and blocks repeated 10-byte sequences; the checkpoint with the best validation BLEU is kept.
 
-These are recorded MediaPipe baseline runs, not results for the other pose sources. The full model
-produces mostly unrelated translations despite relatively high confidence; further evaluation and
-model improvements are needed.
+**1,000-word validation subset (298 sentences)**
+
+| Run | Train | BLEU | Mean confidence | Device | Commit |
+|---|---:|---:|---:|---|---|
+| Baseline smoke | 50 | 0.00 | 0.09 | CPU | `e60575c` |
+| Baseline full, seed 0 | 1,994 | 1.29 | 0.46 | CPU | `ad04be0` |
+| DEEP, 1,000-word subset (3 seeds) | 1,994 | 1.56 ± 0.21 | — | H200 | see `results.jsonl` |
+| DEEP, all How2Sign, seed 0 | 29,297 | 14.81 | — | H200 | see `results.jsonl` |
+
+The baseline rows are MediaPipe runs, not results for the other pose sources. Seeds 1 and 2 of the
+all-How2Sign DEEP model reached similar scores (seed 2: 13.62); see `results.jsonl`.
+
+**Sports and Fitness validation (315 sentences), DEEP, 3 seeds each**
+
+| Setting | BLEU (mean ± SD) |
+|---|---|
+| All-How2Sign model, no Sports training (zero-shot) | 10.02 ± 0.55 |
+| Fine-tuned on Sports, all weights (lr 2e-5, 16 epochs) | **10.58 ± 0.43** |
+| Fine-tuned on Sports, LoRA rank 16 on q/k/v/o (lr 1e-4, 16 epochs) | 10.45 ± 0.37 |
+
+Fine-tuning improved every seed over its own zero-shot score, by about half a point; full
+fine-tuning and LoRA are indistinguishable. Per-run details are in
+[reports/sports_runs.csv](reports/sports_runs.csv), summarized in
+[reports/sports_summary.md](reports/sports_summary.md); training curves are in `reports/curves/`.
+
+### DEEP: what made the difference
+
+- **Training data was the biggest factor.** Moving from the 1,994-sentence subset to all 29,297
+  How2Sign train sentences raised validation BLEU from 1.56 to about 14, on the same 298 validation
+  sentences. On the small subset, the model overfit within about 40 epochs.
+- **Decoding mattered at low scores.** Greedy decoding fell into repetition loops ("be able to be
+  able to …"); beam search with repeated-sequence blocking raised the same small-subset checkpoints
+  from 0.34 to 1.56 BLEU with no retraining.
+- **Decoder input dropout was essential.** Hiding 30% of ByT5's previous bytes during training
+  forces it to use the video. Without it, the decoder memorized sentences from their prefixes on
+  small data, and on the full data, BLEU stayed below 2 while the run with dropout passed 7 by
+  epoch 18.
+- **Full fine-tuning beat LoRA on the full data,** while LoRA matched full fine-tuning when only
+  specializing to Sports. A rank-4 LoRA on the small subset plateaued near 0.9 BLEU.
+- **BLEU takes off late.** In every full-data run, BLEU stayed flat for 15–20 epochs before rising
+  quickly, while validation loss fell steadily; early stopping on BLEU with a 10-epoch patience
+  cut one run off before its rise, so final runs use a fixed 40-epoch budget.
+- **The model favors SHuBERT's middle layers.** After Sports fine-tuning, layers 3–5 carry the
+  largest fusion weights (about 0.12–0.18 each) and the last three almost none, from an even start
+  of about 0.083 per layer.
+
+## Trained weights
+
+The best models are shared with the team in Google Drive (folder `asl_models_share`; ask a team
+member for access). Each run folder holds `model.pt` (weights) and `build.json` (how to rebuild the
+model); keep them together, in the same `models/` layout as this repository.
+
+| Folder | Trained on | Validation BLEU |
+|---|---|---|
+| `models/DEEP/all_full/seed_0` | All How2Sign train (29,297 sentences) | 14.81 (1,000-word subset) |
+| `models/DEEP/sports_ft_full/seed_0` | Above, fine-tuned on Sports train (4,080) | 11.08 (Sports, 315) |
+| `models/shubert/shubert_state_dict.pt` | SHuBERT weights for the PyTorch port | — |
+
+To translate validation sentences with a model (features must be in `data/interim/shubert_cluster/`):
+
+```bash
+uv run python -m asl_translate.models.predict_deep --run_dir models/DEEP/sports_ft_full/seed_0 --subset sports
+```
+
+The weights derive from How2Sign (CC BY-NC 4.0) and SHuBERT; share them within the team only.
 
 ## Limitations
 
 The dataset shares signers across splits, and some sentence text repeats across splits. Missing
 source videos and out-of-range segments leave gaps in the extracted features. The vocabulary filter
-and selection of whole videos also limit the training data's variety. Training evaluates validation;
+and selection of whole videos also limit the baseline's training data. Training evaluates validation;
 the test split is reserved for final evaluation.
+
+For DEEP specifically: checkpoints are selected by maximum validation BLEU over many checks, so
+validation scores are slightly optimistic, and test-set results are still to come. Features made by
+the cluster pipeline differ from features made on a Mac for the same clips (correlation 0.5–0.99 per
+clip), although both train equally well; live inference should use the same pipeline as training.
+The final DEEP runs were started with uncommitted changes (`dirty: true` in `results.jsonl`); their
+settings are recorded in each result line. The baseline has not yet been trained on the full
+How2Sign set, so the two approaches' best results use different amounts of training data.

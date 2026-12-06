@@ -28,3 +28,5 @@ graphify-out/.graphify_health.json
 # Secrets and local settings
 .env
 .claude/settings.local.json
+logs/
+progress.sh

@@ -3,6 +3,7 @@
 data:
   root: data  # CCDS layout: raw/, interim/, processed/. Override with ASL_DATA_ROOT.
   eda_reference_fps: 15  # reference rate for annotation duration plots only
+  shubert_clip_fps: 15  # DEEP branch's existing SHuBERT preprocessing
   view: frontal
   splits: [train, val, test]
 
@@ -72,6 +73,10 @@ encoders:
     features: crops_and_pose
     pretrained: true
     frozen: true
+    features_dir: shubert_cluster
+    layers: 12
+    dim: 768
+    dropout: 0.1
 
 decoders:
   rnn:
@@ -88,6 +93,21 @@ decoders:
   byt5:
     pretrained: true
     frozen: false  # fine-tuned on How2Sign
+    checkpoint: google/byt5-small
+    training:
+      lr: 1.0e-3          # LoRA adapters
+      fusion_lr: 1.0e-3   # fusion layer, trained from scratch
+      batch_size: 64
+      grad_accum: 1       # effective batch 64
+      label_smoothing: 0.2
+      max_bytes: 256
+      decoder_dropout: 0.3
+      lora: {r: 4, alpha: 8, dropout: 0.05, targets: [q, v]}  # ByT5 attention query/value
+      eval_every: 2       # validation BLEU, beam search
+      patience: 40        # epochs without a new best BLEU before stopping
+      beams: 4
+      no_repeat_ngram: 10 # bytes; blocks repetition loops
+    smoke: {epochs: 10, batch_size: 4}
 
 # An approach is one encoder plus one decoder. Outputs go to models/<APPROACH>/seed_<n>/.
 approaches:

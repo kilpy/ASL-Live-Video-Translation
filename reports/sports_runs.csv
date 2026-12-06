@@ -1,0 +1,10 @@
+setting,seed,method,lr,best_epoch,epochs_run,n_eval,bleu,init_from,commit,dirty
+sports_ft_full,0,full fine-tuning,2e-05,8.0,16,315,11.08,models/DEEP/all_full/seed_0/model.pt,1e35178e,True
+sports_ft_full,1,full fine-tuning,2e-05,8.0,16,315,10.36,models/DEEP/all_full/seed_1/model.pt,1e35178e,True
+sports_ft_full,2,full fine-tuning,2e-05,14.0,16,315,10.29,models/DEEP/all_full40/seed_2/model.pt,1e35178e,True
+sports_ft_lora16,0,LoRA r=16,0.0001,14.0,16,315,10.77,models/DEEP/all_full/seed_0/model.pt,1828a54c,True
+sports_ft_lora16,1,LoRA r=16,0.0001,14.0,16,315,10.53,models/DEEP/all_full/seed_1/model.pt,1828a54c,True
+sports_ft_lora16,2,LoRA r=16,0.0001,14.0,16,315,10.04,models/DEEP/all_full40/seed_2/model.pt,1828a54c,True
+zero_shot,0,zero-shot (no Sports training),,,0,315,10.6,pred_sports_zeroshot_all_full_seed_0.csv,,
+zero_shot,1,zero-shot (no Sports training),,,0,315,9.96,pred_sports_zeroshot_all_full_seed_1.csv,,
+zero_shot,2,zero-shot (no Sports training),,,0,315,9.5,pred_sports_zeroshot_all_full40_seed_2.csv,,

@@ -1,0 +1,46 @@
+host d1017, job 12302628, seed 0, started Tue Dec  1 05:22:06 PM EST 2026
+name, memory.total [MiB]
+Tesla V100-SXM2-32GB, 32768 MiB
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+train: 1994 of 2004 sentences have SHuBERT features
+val: 298 of 299 sentences have SHuBERT features
+
+Loading weights:   0%|          | 0/172 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 172/172 [00:00<00:00, 31118.50it/s]
+[transformers] The tied weights mapping and config for this model specifies to tie shared.weight to lm_head.weight, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
+/scratch/corrigan.pas/ASL-Live-Video-Translation/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:371: UserWarning: Found GPU0 Tesla V100-SXM2-32GB which is of compute capability (CC) 7.0.
+The following list shows the CCs this version of PyTorch was built for and the hardware CCs it supports:
+- 7.5 which supports hardware CC >=7.5,<8.0
+- 8.0 which supports hardware CC >=8.0,<9.0 except {8.7}
+- 8.6 which supports hardware CC >=8.6,<9.0 except {8.7}
+- 9.0 which supports hardware CC >=9.0,<10.0
+- 10.0 which supports hardware CC >=10.0,<11.0 except {10.1}
+- 12.0 which supports hardware CC >=12.0,<13.0
+Please follow the instructions at https://pytorch.org/get-started/locally/ to install a PyTorch release that supports one of these CUDA versions: 12.6, 12.8
+  _warn_unsupported_code(d, device_cc, code_ccs)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/scratch/corrigan.pas/ASL-Live-Video-Translation/src/asl_translate/models/train_deep.py", line 226, in <module>
+    main()
+  File "/scratch/corrigan.pas/ASL-Live-Video-Translation/src/asl_translate/models/train_deep.py", line 146, in main
+    tokenizer.unk_token_id).to(device)
+                            ^^^^^^^^^^
+  File "/scratch/corrigan.pas/ASL-Live-Video-Translation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1384, in to
+    return self._apply(convert)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/corrigan.pas/ASL-Live-Video-Translation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 934, in _apply
+    module._apply(fn)
+  File "/scratch/corrigan.pas/ASL-Live-Video-Translation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 934, in _apply
+    module._apply(fn)
+  File "/scratch/corrigan.pas/ASL-Live-Video-Translation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 965, in _apply
+    param_applied = fn(param)
+                    ^^^^^^^^^
+  File "/scratch/corrigan.pas/ASL-Live-Video-Translation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1370, in convert
+    return t.to(
+           ^^^^^
+torch.AcceleratorError: CUDA error: no kernel image is available for execution on the device
+Search for `cudaErrorNoKernelImageForDevice' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
