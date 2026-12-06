@@ -34,11 +34,25 @@ from asl_translate.data import (
     tokenize,
     verify,
 )
-from asl_translate.models.baseline import Seq2Seq
+from asl_translate.models.seq2seq import Seq2Seq
 from asl_translate.pose import SHOULDERS, folder
 
 RESULTS = REPO_ROOT / "reports" / "results.jsonl"
 PAD, BOS, EOS, UNK = "<pad>", "<bos>", "<eos>", "<unk>"
+# Token units a decoder writes (its config's `units`): vocab.txt words, or characters for ByT5.
+# ponytail: chars are latin-1 code points, not UTF-8 bytes; How2Sign text is ASCII after tokenize
+SEPARATOR = {"words": " ", "chars": ""}
+
+
+def vocabulary(units: str, data: dict) -> list[str]:
+    """id -> token: the four specials, then the vocab.txt words or the 256 byte values."""
+    tokens = ([chr(b) for b in range(256)] if units == "chars" else
+              (data["processed"] / "splits" / "vocab.txt").read_text().split())
+    return [PAD, BOS, EOS, UNK] + tokens
+
+
+def pieces(text: str, units: str) -> list[str]:
+    return list(text) if units == "chars" else text.split()
 
 
 # ---------------------------------------------------------------- data
@@ -135,30 +149,35 @@ def normalize(points: np.ndarray, source: str = "mediapipe") -> np.ndarray:
 
 
 def frame_features(points: np.ndarray, detected: np.ndarray, max_frames: int,
-                   source: str = "mediapipe") -> np.ndarray:
-    """(T, P, 2) points and (T, K) detection flags -> (T', P*2 + K) model input, T' <= max_frames.
+                   source: str = "mediapipe", crops: np.ndarray | None = None) -> np.ndarray:
+    """(T, P, 2) points, (T, K) detection flags and optional (T, 3, C) DINOv2 crop vectors
+    -> (T', [3C +] P*2 + K) model input, T' <= max_frames.
 
     Shared by training and live inference so both see exactly the same preprocessing.
     """
     points, detected = points.astype(np.float32), detected.astype(np.float32)
-    features = np.concatenate([normalize(points, source).reshape(len(points), -1), detected],
-                              axis=1)
+    parts = [normalize(points, source).reshape(len(points), -1), detected]
+    if crops is not None:  # first, where SHuBERTEncoder expects them
+        parts.insert(0, crops.astype(np.float32).reshape(len(points), -1))
+    features = np.concatenate(parts, axis=1)
     if len(features) > max_frames:  # keep the whole sentence, evenly subsampled
         features = features[np.linspace(0, len(features) - 1, max_frames).astype(int)]
     return features
 
 
 def load_split(folder: Path, sentences: dict[str, str], words: dict[str, int],
-               max_frames: int, max_tokens: int, source: str = "mediapipe") -> list[tuple[np.ndarray, list[int], str]]:
+               max_frames: int, max_tokens: int, source: str = "mediapipe",
+               units: str = "words") -> list[tuple[np.ndarray, list[int], str]]:
     """Load feature files, normalize points, and tokenize sentence references."""
     examples = []
     for path in sorted(folder.glob("*.npz"), key=lambda p: p.name):  # same order on every OS
         if path.stem not in sentences:  # filtered out (sports thresholds)
             continue
         with np.load(path) as f:
-            features = frame_features(f["points"], f["detected"], max_frames, source)
+            features = frame_features(f["points"], f["detected"], max_frames, source,
+                                      f["crops"] if "crops" in f.files else None)
         reference = " ".join(tokenize(sentences[path.stem]))
-        ids = [words[BOS]] + [words.get(w, words[UNK]) for w in reference.split()]
+        ids = [words[BOS]] + [words.get(w, words[UNK]) for w in pieces(reference, units)]
         examples.append((features, (ids[: max_tokens - 1] + [words[EOS]]), reference))
     return examples
 
@@ -178,7 +197,7 @@ def collate(batch, pad_id: int):
 
 
 def evaluate(model: Seq2Seq, loader: DataLoader, itos: list[str], words: dict[str, int],
-             device: torch.device, max_tokens: int) -> dict:
+             device: torch.device, max_tokens: int, separator: str = " ") -> dict:
     """Generate validation translations and calculate BLEU and mean confidence."""
     model.eval()
     hypotheses, references, confidences = [], [], []
@@ -187,7 +206,7 @@ def evaluate(model: Seq2Seq, loader: DataLoader, itos: list[str], words: dict[st
                                     words[EOS], max_tokens)
         for row, row_logp in zip(ids.tolist(), logps.cpu()):
             n = row.index(words[EOS]) if words[EOS] in row else len(row)
-            hypotheses.append(" ".join(itos[i] for i in row[:n]))
+            hypotheses.append(separator.join(itos[i] for i in row[:n]))
             # Experiment Card field 8: confidence = exp(mean log-probability of the words)
             confidences.append(float(row_logp[: n + 1].mean().exp()))
         references.extend(refs)
@@ -225,8 +244,11 @@ def main() -> None:
 
     cfg = load_config(args.approach)
     seed = cfg["seeds"][0] if args.seed is None else args.seed
+    args.pose_estimator = args.pose_estimator or cfg["encoder"].get("source", "mediapipe")
+    units = cfg["decoder"].get("units", "words")
     set_seed(seed)
     train_cfg = {**cfg["training"], **(cfg["training"]["smoke"] if args.smoke else {})}
+    train_cfg["max_tokens"] = cfg["decoder"].get("max_tokens", train_cfg["max_tokens"])
     device = get_device(args.device or train_cfg["device"])
     data, started = cfg["data"], time.time()
     commit = git("rev-parse", "HEAD")
@@ -247,11 +269,13 @@ def main() -> None:
         for split in ("train", "val"):
             df = load_annotations(data, split)
             sentences.update(zip(df["SENTENCE_NAME"], df["SENTENCE"]))
-    itos = [PAD, BOS, EOS, UNK] + vocab_path.read_text().split()
+    itos = ([PAD, BOS, EOS, UNK] + vocab_path.read_text().split() if units == "words"
+            else [PAD, BOS, EOS, UNK] + [chr(b) for b in range(256)])
     words = {w: i for i, w in enumerate(itos)}
     root = data["processed"] / folder(args.pose_estimator, args.smoke)
     splits = {s: load_split(root / s, sentences, words, train_cfg["max_frames"],
-                            train_cfg["max_tokens"], args.pose_estimator) for s in ("train", "val")}
+                            train_cfg["max_tokens"], args.pose_estimator, units)
+              for s in ("train", "val")}
     print(f"train {len(splits['train'])} / val {len(splits['val'])} sentences on {device}")
 
     generator = torch.Generator().manual_seed(seed)
@@ -282,7 +306,7 @@ def main() -> None:
             total += loss.item()
         line = f"epoch {epoch}: train loss {total / len(loaders['train']):.3f}"
         if args.eval_every and (epoch % args.eval_every == 0 or epoch == epochs):
-            scored = evaluate(model, loaders["val"], itos, words, device, train_cfg["max_tokens"])
+            scored = evaluate(model, loaders["val"], itos, words, device, train_cfg["max_tokens"], SEPARATOR[units])
             if scored["bleu"] > best["bleu"]:
                 best = {"bleu": scored["bleu"], "epoch": epoch, "metrics": scored,
                         "state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}}
@@ -298,7 +322,7 @@ def main() -> None:
         model.load_state_dict(best["state"])
         metrics = best["metrics"]
     else:
-        metrics = evaluate(model, loaders["val"], itos, words, device, train_cfg["max_tokens"])
+        metrics = evaluate(model, loaders["val"], itos, words, device, train_cfg["max_tokens"], SEPARATOR[units])
     run_dir = cfg["run_dir"] / ("smoke" if args.smoke else "full") / f"seed_{seed}"
     if args.sports_root:
         run_dir = cfg['run_dir'] / 'sports' / args.pose_estimator / f'seed_{seed}'
@@ -316,6 +340,7 @@ def main() -> None:
                 "source": args.pose_estimator,
                 "fps": (float(pd.read_csv(args.sports_root / "metadata.csv")["fps"].median())
                         if args.sports_root else data["eda_reference_fps"]),
+                "units": units,
                 "features": data["features"], "approach": args.approach, "seed": seed},
                run_dir / "model.pt")
 
@@ -328,6 +353,8 @@ def main() -> None:
     result = {
         "time": datetime.now(UTC).isoformat(timespec="seconds"),
         "approach": args.approach,
+        "encoder": cfg["encoder"]["name"],
+        "decoder": cfg["decoder"]["name"],
         "source": args.pose_estimator,
         "dataset": "sports" if args.sports_root else "baseline",
         "subset": args.subset,

@@ -20,14 +20,16 @@ def frame(video: str, sentences: list[str]) -> pd.DataFrame:
 
 def test_every_approach_shares_the_data_block():
     names = load_config()["approaches"]
-    assert set(names) == {"CLASSICAL", "BASELINE", "DEEP"}
+    assert set(names) == {"CLASSICAL", "BASELINE", "DEEP", "DEMO_DEEP"}
     assert all(load_config(n)["data"] == load_config()["data"] for n in names)
 
 
 def test_approach_resolves_encoder_and_decoder_blocks():
     baseline = load_config("BASELINE")
     assert baseline["encoder"]["name"] == "pose_gru"
-    assert baseline["encoder"]["features"] == "landmarks"
+    assert baseline["encoder"]["source"] == "mediapipe"
+    assert load_config("DEMO_DEEP")["training"]["batch_size"] == 4  # per-approach override
+    assert load_config("DEEP")["encoder"]["name"] == "dinov2_shubert"
     assert baseline["decoder"]["name"] == "transformer"
 
 

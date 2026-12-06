@@ -4,7 +4,8 @@ Test a few: uv run python -m asl_translate.features extract --splits val --limit
 Full run:   uv run python -m asl_translate.features extract --splits train val --workers 4
 Smoke data: uv run python -m asl_translate.features smoke
 
-Use --pose_estimator to choose one or more of MediaPipe, OpenPose, ViTPose, RTMW, or DWPose.
+Use --pose_estimator to choose one or more of MediaPipe, OpenPose, ViTPose, RTMW, DWPose, or
+dinov2 (MediaPipe landmarks plus DINOv2 face/hand crop vectors for SHuBERT; `--group deep`).
 Sentence timings come from the realigned annotations. Videos are read from local shards
 when available, or streamed from the pinned mirror. Completed sentences are skipped;
 --offset and --limit allow chunked processing. The test split must be requested explicitly.
@@ -101,6 +102,13 @@ def process_video(data: dict, split: str, video: str, shard: str, member: str,
                         holistic_path.parent.mkdir(parents=True, exist_ok=True)
                         np.savez_compressed(holistic_path, landmarks=holistic.astype(np.float16))
                         result = reduce(holistic, data["features"])
+                    elif source == "dinov2":
+                        from asl_translate.dino import embed
+                        # second pass over the same frames: holding a sentence of HD frames
+                        # in memory costs GBs
+                        crops = embed(read_source_frames(tmp, start=start, end=end, stride=2),
+                                      holistic)
+                        result = {**reduce(holistic, data["features"]), "crops": crops}
                     else:
                         result = prepare(holistic)
                     result.update(source_fps=np.float32(fps), fps=np.float32(fps / 2))
