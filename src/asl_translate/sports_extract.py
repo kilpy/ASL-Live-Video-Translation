@@ -507,9 +507,10 @@ def initialize(root: Path, data: dict, sources: tuple[str, ...], candidates_dir:
             updated['code_sha256'] = manifest['code_sha256']
             for model in updated['models'].values():
                 if 'code_sha256' in model:
-                    if model['code_sha256'].get('pose') != old_code.get('pose.py'):
-                        raise ValueError('Model code fingerprint does not match the earlier run')
-                    model['code_sha256']['pose'] = manifest['code_sha256']['pose.py']
+                    for name in ('pose', 'features'):
+                        if model['code_sha256'].get(name) != old_code.get(f'{name}.py'):
+                            raise ValueError('Model code fingerprint does not match the earlier run')
+                        model['code_sha256'][name] = manifest['code_sha256'][f'{name}.py']
             compatible_code = {
                 ('328c96abf9a3933d4fc693b2378db350d1649ae0d65f69507d2fa1ca82c6cbe0',
                  '284032c5150ff455c41285555d57db3bbfa435ad68262fdc2f076150a4cb4752'),
@@ -517,11 +518,20 @@ def initialize(root: Path, data: dict, sources: tuple[str, ...], candidates_dir:
                  '284032c5150ff455c41285555d57db3bbfa435ad68262fdc2f076150a4cb4752'),
                 ('cd9085150735cb1c09f72d0b63a8bd7c472a6b6947fb5d55121e6b7a96adb097',
                  'f492d82f54b45dd15320aa2bcbf2b57ac1dadff620dd6cfa2d9091ef203559be'),
+                ('bb20a92e2e6c751b013dafc8b3140bd760e11281effdc1b094eff858c631ed70',
+                 'f492d82f54b45dd15320aa2bcbf2b57ac1dadff620dd6cfa2d9091ef203559be'),
             }
-            same_models = all(old_code.get(name) == digest for name, digest in
-                              manifest['code_sha256'].items() if name not in ('sports_extract.py', 'pose.py'))
             version = old_code.get('sports_extract.py'), old_code.get('pose.py')
-            if updated != manifest or version not in compatible_code or not same_models:
+            same_models = old_code.get('video.py') == manifest['code_sha256']['video.py']
+            same_features = (old_code.get('features.py') == manifest['code_sha256']['features.py'] or
+                             (old_code.get('features.py') ==
+                              '111c14cc6acb0f11a17524015fa64da33e3b54a5a12d908f4c7c895545c8e8ae' and
+                              manifest['code_sha256']['features.py'] ==
+                              '4df01475c69286f5aa47e6cf197ab1915abf7a95139e313ba35dbc8e02f379b6'))
+            known_pose = manifest['code_sha256']['pose.py'] == (
+                '4ba3db7376e9862c970798a13abda48a4be3562ddb7622b95c32ba77a1f4a75b')
+            if (updated != manifest or version not in compatible_code or not same_models
+                    or not same_features or not known_pose):
                 raise ValueError('Extraction settings or code changed; use a new output directory')
             for status_path in (root / 'status').rglob('*.json'):
                 status = json.loads(status_path.read_text())
