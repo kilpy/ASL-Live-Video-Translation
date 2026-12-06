@@ -134,6 +134,20 @@ def normalize(points: np.ndarray, source: str = "mediapipe") -> np.ndarray:
     return (points - center) / scale
 
 
+def frame_features(points: np.ndarray, detected: np.ndarray, max_frames: int,
+                   source: str = "mediapipe") -> np.ndarray:
+    """(T, P, 2) points and (T, K) detection flags -> (T', P*2 + K) model input, T' <= max_frames.
+
+    Shared by training and live inference so both see exactly the same preprocessing.
+    """
+    points, detected = points.astype(np.float32), detected.astype(np.float32)
+    features = np.concatenate([normalize(points, source).reshape(len(points), -1), detected],
+                              axis=1)
+    if len(features) > max_frames:  # keep the whole sentence, evenly subsampled
+        features = features[np.linspace(0, len(features) - 1, max_frames).astype(int)]
+    return features
+
+
 def load_split(folder: Path, sentences: dict[str, str], words: dict[str, int],
                max_frames: int, max_tokens: int, source: str = "mediapipe") -> list[tuple[np.ndarray, list[int], str]]:
     """Load feature files, normalize points, and tokenize sentence references."""
@@ -142,10 +156,7 @@ def load_split(folder: Path, sentences: dict[str, str], words: dict[str, int],
         if path.stem not in sentences:  # filtered out (sports thresholds)
             continue
         with np.load(path) as f:
-            points, detected = f["points"].astype(np.float32), f["detected"].astype(np.float32)
-        features = np.concatenate([normalize(points, source).reshape(len(points), -1), detected], axis=1)
-        if len(features) > max_frames:  # keep the whole sentence, evenly subsampled
-            features = features[np.linspace(0, len(features) - 1, max_frames).astype(int)]
+            features = frame_features(f["points"], f["detected"], max_frames, source)
         reference = " ".join(tokenize(sentences[path.stem]))
         ids = [words[BOS]] + [words.get(w, words[UNK]) for w in reference.split()]
         examples.append((features, (ids[: max_tokens - 1] + [words[EOS]]), reference))
@@ -298,7 +309,15 @@ def main() -> None:
     if args.tag:
         run_dir = run_dir.parent.parent / args.tag / run_dir.parent.name / run_dir.name
     run_dir.mkdir(parents=True, exist_ok=True)
-    torch.save(model.state_dict(), run_dir / "model.pt")
+    # Everything live inference needs, so the demo runs without the dataset (see infer.py).
+    torch.save({"state_dict": model.state_dict(), "itos": itos, "in_dim": in_dim,
+                "encoder": cfg["encoder"], "decoder": cfg["decoder"],
+                "max_frames": train_cfg["max_frames"], "max_tokens": train_cfg["max_tokens"],
+                "source": args.pose_estimator,
+                "fps": (float(pd.read_csv(args.sports_root / "metadata.csv")["fps"].median())
+                        if args.sports_root else data["eda_reference_fps"]),
+                "features": data["features"], "approach": args.approach, "seed": seed},
+               run_dir / "model.pt")
 
     if args.sports_root:
         hashes = {p.relative_to(args.sports_root).as_posix(): sha256(p) for p in used}
