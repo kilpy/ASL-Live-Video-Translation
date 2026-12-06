@@ -17,10 +17,11 @@ dependencies = [
     # Other platforms (macOS): the standard PyPI build, with MPS on Apple Silicon.
     "torch==2.11.0; sys_platform == 'linux'",
     "torch; sys_platform != 'linux'",
-    "transformers",  # ByT5 for the DEEP approach
+    "transformers>=5.24.0",  # ByT5 for the DEEP approach
     "sacrebleu",
     "bleurt-pytorch",
     "peft>=0.22.0",
+    "sentencepiece>=0.2.3",
 ]
 
 [dependency-groups]

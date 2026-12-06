@@ -1,0 +1,35 @@
+=== pt_nce 14:07 ===
+pt_nce: 24298 train / 260 val, 6.8M params, in_dim 101, on cuda
+epoch 1: train loss 2.930 (ce 8.711 nce 2.930)
+epoch 2: train loss 2.719 (ce 8.716 nce 2.719)
+epoch 3: train loss 2.622 (ce 8.718 nce 2.622)
+epoch 4: train loss 2.539 (ce 8.717 nce 2.539)
+epoch 5: train loss 2.436 (ce 8.715 nce 2.436) | val loss 8.716 BLEU 0.01 distinct 1.00
+epoch 6: train loss 2.329 (ce 8.714 nce 2.329)
+epoch 7: train loss 2.206 (ce 8.711 nce 2.206)
+epoch 8: train loss 2.086 (ce 8.708 nce 2.086)
+epoch 9: train loss 1.963 (ce 8.706 nce 1.963)
+epoch 10: train loss 1.840 (ce 8.701 nce 1.840) | val loss 8.691 BLEU 0.01 distinct 1.00
+epoch 11: train loss 1.721 (ce 8.700 nce 1.721)
+epoch 12: train loss 1.606 (ce 8.698 nce 1.606)
+epoch 13: train loss 1.504 (ce 8.697 nce 1.504)
+epoch 14: train loss 1.405 (ce 8.695 nce 1.405)
+epoch 15: train loss 1.320 (ce 8.693 nce 1.320) | val loss 8.686 BLEU 0.01 distinct 1.00
+epoch 16: train loss 1.241 (ce 8.691 nce 1.241)
+epoch 17: train loss 1.168 (ce 8.689 nce 1.168)
+epoch 18: train loss 1.119 (ce 8.688 nce 1.119)
+epoch 19: train loss 1.044 (ce 8.686 nce 1.044)
+epoch 20: train loss 1.003 (ce 8.685 nce 1.003) | val loss 8.674 BLEU 0.01 distinct 1.00
+RESULT pt_nce openpose seed 0: val BLEU 0.01 chrF 16.9 BLEU-1 0.3 (greedy 0.01, best epoch 20)
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: doctor pliers 5 power security strength 5 power doctor assortment doctor stripes hitting portable doctor stripes clinical sock feature doctor degree power doctor speaking doctor stripes feature feature speaking hitting feature doctor stripes doctor mounting 5 power speaking feature stripes thousands power feature speaking doctor assortment hitting feature deeper portable simple blends mounting correctly doctor stripes afraid doctor mounting flying stripes sliding 5
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: foods opponent's bucket connection everyone techniques blankets weapon techniques everyone techniques connection peach fifteen connection tip principles heard connection everyone concerns doctor its connection fourteen connection everyone techniques purchasing based sunny snowboard match acts concerns concerns connection rougher fifteen snowboard connection connection glasses one connection connection connection lawn order afternoon child's fifteen connection sewer whitening opponent's techniques connection everyone daisy fifteen fifteen strictly
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: soft champagne soft soft clippers grabbing rice symptoms strictly southern match connection soft low use bunny pants jason align comfort rotation connection southern bunny bartender tip once rougher plug based sunny symptoms grabbing bartender top soft string child's fifteen materials connection tip swim bartender strictly much certified ensure grabbing respond swim flamingo bartender techniques top jason efficient demonstrate connection rougher you're soft unit
+=== pt_joint 14:24 ===
+pt_joint: 24298 train / 260 val, 6.8M params, in_dim 101, on cuda
+epoch 1: train loss 7.525 (ce 6.066 nce 2.917)
+epoch 2: train loss 6.684 (ce 5.330 nce 2.708)
+epoch 3: train loss 6.439 (ce 5.131 nce 2.614)
+epoch 4: train loss 6.257 (ce 4.993 nce 2.528)

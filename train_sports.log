@@ -1,0 +1,260 @@
+===== sports_mediapipe =====
+train 4080 / val 315 sentences on cuda
+epoch 1: train loss 6.488
+epoch 2: train loss 5.774
+epoch 3: train loss 5.483
+epoch 4: train loss 5.279
+epoch 5: train loss 5.100
+epoch 6: train loss 4.938
+epoch 7: train loss 4.782
+epoch 8: train loss 4.636
+epoch 9: train loss 4.499
+epoch 10: train loss 4.362
+epoch 11: train loss 4.229
+epoch 12: train loss 4.107
+epoch 13: train loss 3.982
+epoch 14: train loss 3.865
+epoch 15: train loss 3.750
+epoch 16: train loss 3.636
+epoch 17: train loss 3.533
+epoch 18: train loss 3.432
+epoch 19: train loss 3.333
+epoch 20: train loss 3.237
+epoch 21: train loss 3.147
+epoch 22: train loss 3.057
+epoch 23: train loss 2.975
+epoch 24: train loss 2.896
+epoch 25: train loss 2.820
+epoch 26: train loss 2.747
+epoch 27: train loss 2.677
+epoch 28: train loss 2.616
+epoch 29: train loss 2.560
+epoch 30: train loss 2.500
+{
+  "time": "2026-11-23T20:25:28+00:00",
+  "approach": "BASELINE",
+  "source": "mediapipe",
+  "subset": "sports",
+  "smoke": false,
+  "seed": 0,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.46,
+  "mean_confidence": 0.3259,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "467282589119a4474f57c3d278b5749fa1e131dd97f347537d39d77d33e496bd",
+  "data": [
+    "processed/sports/landmarks/train",
+    "processed/sports/landmarks/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 2.82
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so if you want to have any glove 2 to have is a good base line and you have a very often because we want to start by threes where you can have a certain amount of rope and you can be able to be able to make sure that have a dollar holes around forty body so that means that you can
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you don't have a lot of time you could go to yogaalliance org and find it gets in a frontside tailslide on a lot of people find out
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: hi my name is dan schmidt from the chinese martial arts center
+===== sports_vitpose =====
+train 4080 / val 315 sentences on cuda
+epoch 1: train loss 6.502
+epoch 2: train loss 5.782
+epoch 3: train loss 5.485
+epoch 4: train loss 5.285
+epoch 5: train loss 5.116
+epoch 6: train loss 4.961
+epoch 7: train loss 4.811
+epoch 8: train loss 4.665
+epoch 9: train loss 4.530
+epoch 10: train loss 4.395
+epoch 11: train loss 4.271
+epoch 12: train loss 4.145
+epoch 13: train loss 4.032
+epoch 14: train loss 3.913
+epoch 15: train loss 3.797
+epoch 16: train loss 3.687
+epoch 17: train loss 3.584
+epoch 18: train loss 3.477
+epoch 19: train loss 3.378
+epoch 20: train loss 3.280
+epoch 21: train loss 3.189
+epoch 22: train loss 3.098
+epoch 23: train loss 3.015
+epoch 24: train loss 2.937
+epoch 25: train loss 2.855
+epoch 26: train loss 2.779
+epoch 27: train loss 2.711
+epoch 28: train loss 2.641
+epoch 29: train loss 2.580
+epoch 30: train loss 2.522
+{
+  "time": "2026-11-23T20:30:18+00:00",
+  "approach": "BASELINE",
+  "source": "vitpose",
+  "subset": "sports",
+  "smoke": false,
+  "seed": 0,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.41,
+  "mean_confidence": 0.3261,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "a8643af33ba398cf957c1fb5df3f34079cad4750a00f7f2d833e104fa0895c4f",
+  "data": [
+    "processed/sports/landmarks/vitpose/train",
+    "processed/sports/landmarks/vitpose/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 4.65
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so what you want to do is take the first one place a slow motion for you a little bit of a nice and then go team it comes out of a regular 720 and then just try to take a fish
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you want to take a step back and you could have a hand or not and you don't have a fake out or a good pass away from a roll than others
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so this is a really delicious pose for life and i'm in a position and i'm going to use a hundred and i'm going to use the weight
+===== sports_rtmw =====
+train 4080 / val 315 sentences on cuda
+epoch 1: train loss 6.502
+epoch 2: train loss 5.782
+epoch 3: train loss 5.485
+epoch 4: train loss 5.283
+epoch 5: train loss 5.115
+epoch 6: train loss 4.960
+epoch 7: train loss 4.809
+epoch 8: train loss 4.663
+epoch 9: train loss 4.526
+epoch 10: train loss 4.392
+epoch 11: train loss 4.266
+epoch 12: train loss 4.139
+epoch 13: train loss 4.026
+epoch 14: train loss 3.906
+epoch 15: train loss 3.790
+epoch 16: train loss 3.680
+epoch 17: train loss 3.577
+epoch 18: train loss 3.471
+epoch 19: train loss 3.371
+epoch 20: train loss 3.275
+epoch 21: train loss 3.182
+epoch 22: train loss 3.092
+epoch 23: train loss 3.010
+epoch 24: train loss 2.930
+epoch 25: train loss 2.848
+epoch 26: train loss 2.775
+epoch 27: train loss 2.705
+epoch 28: train loss 2.637
+epoch 29: train loss 2.577
+epoch 30: train loss 2.518
+{
+  "time": "2026-11-23T20:34:18+00:00",
+  "approach": "BASELINE",
+  "source": "rtmw",
+  "subset": "sports",
+  "smoke": false,
+  "seed": 0,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.5,
+  "mean_confidence": 0.3298,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "0aaa614c9d7d6661167da93c5aa4d695acc79b707fdcbe09dcb56e18a8731f92",
+  "data": [
+    "processed/sports/landmarks/rtmw/train",
+    "processed/sports/landmarks/rtmw/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 3.87
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so what you want to do is you want to make sure that you can take off the team is you want to use the club head and make the pad of the trout but you can get a very good boast and you can make the ends and then when you are as well if you are or the beats per
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so if you are not strong right for that ball and not be hard to go ahead and move that ball to the wing
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: hi my name is dan schmidt from the chinese martial arts center
+===== sports_dwpose =====
+train 4080 / val 315 sentences on cuda
+epoch 1: train loss 6.501
+epoch 2: train loss 5.780
+epoch 3: train loss 5.485
+epoch 4: train loss 5.286
+epoch 5: train loss 5.118
+epoch 6: train loss 4.964
+epoch 7: train loss 4.814
+epoch 8: train loss 4.668
+epoch 9: train loss 4.533
+epoch 10: train loss 4.398
+epoch 11: train loss 4.274
+epoch 12: train loss 4.149
+epoch 13: train loss 4.036
+epoch 14: train loss 3.917
+epoch 15: train loss 3.801
+epoch 16: train loss 3.691
+epoch 17: train loss 3.589
+epoch 18: train loss 3.482
+epoch 19: train loss 3.381
+epoch 20: train loss 3.285
+epoch 21: train loss 3.194
+epoch 22: train loss 3.102
+epoch 23: train loss 3.018
+epoch 24: train loss 2.937
+epoch 25: train loss 2.856
+epoch 26: train loss 2.781
+epoch 27: train loss 2.711
+epoch 28: train loss 2.643
+epoch 29: train loss 2.581
+epoch 30: train loss 2.522
+{
+  "time": "2026-11-23T20:38:10+00:00",
+  "approach": "BASELINE",
+  "source": "dwpose",
+  "subset": "sports",
+  "smoke": false,
+  "seed": 0,
+  "split": "val",
+  "n_train": 4080,
+  "n_eval": 315,
+  "bleu": 1.45,
+  "mean_confidence": 0.3375,
+  "commit": "41db85ad2793c512b3385b0af395ceec8e295a79",
+  "dirty": true,
+  "config_sha256": "505d17a9418a9f58ffe5853eb8b863dc2504f58b2f4bc62be12309c39a892bee",
+  "data_sha256": "50011ef5d72fbf5e6215deaaa936da7cc7037a3d6508105180c5fd03bc4f17c6",
+  "data": [
+    "processed/sports/landmarks/dwpose/train",
+    "processed/sports/landmarks/dwpose/val",
+    "processed/sports/metadata.csv",
+    "processed/sports/splits/vocab.txt"
+  ],
+  "device": "cuda",
+  "hardware": "Windows-11-10.0.26300-SP0 AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "torch": "2.11.0+cu128",
+  "minutes": 3.73
+}
+  ref: i hope this becomes very popular here of late is the circle hooks now circle hooks has been used by japanese fishermen and longliners for years and years but in recent years they've developed lighter smaller in shore type hooks which are very well suited particularly to folks that are in to the hook and release type fishing
+  hyp: so that is the diagonal game and you want to take a little more progressiveness but the beach because what is you want to do is you can get a very simple people move
+  ref: this hook basically is designed to catch the fish in the corner of the mouth
+  hyp: so this is very important for about 8 to the false casting you need to take it full speed off of the bag and you need to open
+  ref: now this type of hook when you get a bite you can't jerk the rod to set the hook
+  hyp: so this is the correct pose to work in front of you have to have a copy exercise

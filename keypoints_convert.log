@@ -1,0 +1,88 @@
+[train] shard 1/63 shard_001_063.zip: 500 clips
+[train] shard 2/63 shard_002_063.zip: 500 clips
+[train] shard 3/63 shard_003_063.zip: 500 clips
+[train] shard 4/63 shard_004_063.zip: 500 clips
+[train] shard 5/63 shard_005_063.zip: 500 clips
+[train] shard 6/63 shard_006_063.zip: 500 clips
+[train] shard 7/63 shard_007_063.zip: 500 clips
+[train] shard 8/63 shard_008_063.zip: 500 clips
+[train] shard 9/63 shard_009_063.zip: 500 clips
+[train] shard 10/63 shard_010_063.zip: 500 clips
+[train] shard 11/63 shard_011_063.zip: 500 clips
+[train] shard 12/63 shard_012_063.zip: 500 clips
+[train] shard 13/63 shard_013_063.zip: 500 clips
+[train] shard 14/63 shard_014_063.zip: 500 clips
+[train] shard 15/63 shard_015_063.zip: 500 clips
+[train] shard 16/63 shard_016_063.zip: 500 clips
+[train] shard 17/63 shard_017_063.zip: 500 clips
+[train] shard 18/63 shard_018_063.zip: 500 clips
+[train] shard 19/63 shard_019_063.zip: 500 clips
+[train] shard 20/63 shard_020_063.zip: 500 clips
+[train] shard 21/63 shard_021_063.zip: 500 clips
+[train] shard 22/63 shard_022_063.zip: 500 clips
+[train] shard 23/63 shard_023_063.zip: 500 clips
+[train] shard 24/63 shard_024_063.zip: 500 clips
+[train] shard 25/63 shard_025_063.zip: 500 clips
+[train] shard 26/63 shard_026_063.zip: 500 clips
+[train] shard 27/63 shard_027_063.zip: 500 clips
+[train] shard 28/63 shard_028_063.zip: 500 clips
+[train] shard 29/63 shard_029_063.zip: 500 clips
+[train] shard 30/63 shard_030_063.zip: 500 clips
+[train] shard 31/63 shard_031_063.zip: 500 clips
+[train] shard 32/63 shard_032_063.zip: 500 clips
+[train] shard 33/63 shard_033_063.zip: 500 clips
+[train] shard 34/63 shard_034_063.zip: 500 clips
+[train] shard 35/63 shard_035_063.zip: 500 clips
+[train] shard 36/63 shard_036_063.zip: 500 clips
+[train] shard 37/63 shard_037_063.zip: 500 clips
+[train] shard 38/63 shard_038_063.zip: 500 clips
+[train] shard 39/63 shard_039_063.zip: 500 clips
+[train] shard 40/63 shard_040_063.zip: 500 clips
+[train] shard 41/63 shard_041_063.zip: 500 clips
+[train] shard 42/63 shard_042_063.zip: 500 clips
+[train] shard 43/63 shard_043_063.zip: 500 clips
+[train] shard 44/63 shard_044_063.zip: 500 clips
+[train] shard 45/63 shard_045_063.zip: 500 clips
+[train] shard 46/63 shard_046_063.zip: 500 clips
+[train] shard 47/63 shard_047_063.zip: 500 clips
+[train] shard 48/63 shard_048_063.zip: 500 clips
+[train] shard 49/63 shard_049_063.zip: 500 clips
+[train] shard 50/63 shard_050_063.zip: 500 clips
+[train] shard 51/63 shard_051_063.zip: 500 clips
+[train] shard 52/63 shard_052_063.zip: 500 clips
+[train] shard 53/63 shard_053_063.zip: 500 clips
+[train] shard 54/63 shard_054_063.zip: 500 clips
+[train] shard 55/63 shard_055_063.zip: 500 clips
+[train] shard 56/63 shard_056_063.zip: 500 clips
+[train] shard 57/63 shard_057_063.zip: 500 clips
+[train] shard 58/63 shard_058_063.zip: 500 clips
+[train] shard 59/63 shard_059_063.zip: 500 clips
+[train] shard 60/63 shard_060_063.zip: 500 clips
+[train] shard 61/63 shard_061_063.zip: 500 clips
+[train] shard 62/63 shard_062_063.zip: 500 clips
+[train] shard 63/63 shard_063_063.zip: 47 clips
+[train] stitched 200/2212 videos
+[train] stitched 400/2212 videos
+[train] stitched 600/2212 videos
+[train] stitched 800/2212 videos
+[train] stitched 1000/2212 videos
+[train] stitched 1200/2212 videos
+[train] stitched 1400/2212 videos
+[train] stitched 1600/2212 videos
+[train] stitched 1800/2212 videos
+[train] stitched 2000/2212 videos
+[train] stitched 2200/2212 videos
+[train] stitched 2212/2212 videos
+[train] kept 24298 of 31165 sentences (coverage >= 0.8); median coverage 0.986
+[val] shard 1/9 shard_001_009.zip: 200 clips
+[val] shard 2/9 shard_002_009.zip: 200 clips
+[val] shard 3/9 shard_003_009.zip: 200 clips
+[val] shard 4/9 shard_004_009.zip: 200 clips
+[val] shard 5/9 shard_005_009.zip: 200 clips
+[val] shard 6/9 shard_006_009.zip: 200 clips
+[val] shard 7/9 shard_007_009.zip: 200 clips
+[val] shard 8/9 shard_008_009.zip: 200 clips
+[val] shard 9/9 shard_009_009.zip: 139 clips
+[val] stitched 132/132 videos
+[val] kept 1300 of 1741 sentences (coverage >= 0.8); median coverage 0.956
+Recorded hashes in data/manifest.json

@@ -44,13 +44,18 @@ PAD, BOS, EOS, UNK = "<pad>", "<bos>", "<eos>", "<unk>"
 # ---------------------------------------------------------------- data
 
 
+def vocab_file(source: str) -> str:
+    """The `openpose` source is the full dataset (keypoints.py) and has its own larger vocabulary."""
+    return "vocab_openpose.txt" if source == "openpose" else "vocab.txt"
+
+
 def ensure_data(data: dict, smoke: bool, source: str = "mediapipe") -> list[Path]:
     """Fetch anything missing (annotations, splits, landmarks), then check every hash."""
     if not all(annotation_path(data, s).exists() for s in ("train", "val")):
         DataManager(data).download_annotations(update_manifest=False)
     processed = data["processed"]
     folders = [f"{folder(source, smoke)}/{split}" for split in ("train", "val")]
-    needed = [processed / "splits" / "vocab.txt"] + [processed / f for f in folders]
+    needed = [processed / "splits" / vocab_file(source)] + [processed / f for f in folders]
     if source != "mediapipe":
         needed.append(processed / folder(source) / "metadata.json")
     if not all(p.exists() for p in needed):
@@ -108,6 +113,18 @@ def ensure_sports_data(root: Path, source: str) -> tuple[list[Path], dict[str, s
     return needed, texts
 
 
+def ensure_sports(data: dict, source: str) -> tuple[list[Path], Path, Path, dict[str, str]]:
+    """Download and validate the published Sports train and validation features."""
+    from asl_translate.sports_extract import download_release
+
+    root = data["processed"] / "sports" / source
+    if not root.exists():
+        download_release(data["processed_hub"]["repo"], data["processed_hub"]["revision"],
+                         root, (source,), ("train", "val"))
+    used, texts = ensure_sports_data(root, source)
+    return used, root / "splits" / "vocab.txt", root / folder(source), texts
+
+
 def normalize(points: np.ndarray, source: str = "mediapipe") -> np.ndarray:
     """Center each frame on the shoulders' midpoint; scale by the sentence's shoulder width."""
     left, right = SHOULDERS[source]
@@ -122,6 +139,8 @@ def load_split(folder: Path, sentences: dict[str, str], words: dict[str, int],
     """Load feature files, normalize points, and tokenize sentence references."""
     examples = []
     for path in sorted(folder.glob("*.npz"), key=lambda p: p.name):  # same order on every OS
+        if path.stem not in sentences:  # filtered out (sports thresholds)
+            continue
         with np.load(path) as f:
             points, detected = f["points"].astype(np.float32), f["detected"].astype(np.float32)
         features = np.concatenate([normalize(points, source).reshape(len(points), -1), detected], axis=1)
@@ -182,9 +201,16 @@ def main() -> None:
     parser.add_argument("--device", default=None, help="override training.device: cpu, mps, cuda, or auto")
     parser.add_argument("--pose_estimator", choices=list(SHOULDERS), default="mediapipe")
     parser.add_argument("--sports-root", type=Path, help="finalized sports processed-data directory")
+    parser.add_argument("--subset", choices=["sports"], default=None)
+    parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--eval_every", type=int, default=0)
+    parser.add_argument("--patience", type=int, default=0)
+    parser.add_argument("--tag", default=None)
     args = parser.parse_args()
-    if args.sports_root and args.smoke:
-        parser.error('--smoke is not available for the sports dataset')
+    if (args.sports_root or args.subset) and (args.smoke or args.pose_estimator == "openpose"):
+        parser.error("Sports features have no smoke or OpenPose set")
+    if args.sports_root and args.subset:
+        parser.error("Choose either --sports-root or --subset")
 
     cfg = load_config(args.approach)
     seed = cfg["seeds"][0] if args.seed is None else args.seed
@@ -196,16 +222,21 @@ def main() -> None:
     # the results log itself is expected to change between runs, so it doesn't count as dirty
     dirty = bool(git("status", "--porcelain", "--", ".", ":!reports/results.jsonl"))
 
+    if args.subset == "sports":
+        args.sports_root = data["processed"] / "sports" / args.pose_estimator
+        ensure_sports(data, args.pose_estimator)
     if args.sports_root:
-        data = {**data, 'processed': args.sports_root}
+        data = {**data, "processed": args.sports_root}
         used, sentences = ensure_sports_data(args.sports_root, args.pose_estimator)
+        vocab_path = args.sports_root / "splits" / "vocab.txt"
     else:
         used = ensure_data(data, args.smoke, args.pose_estimator)
+        vocab_path = data["processed"] / "splits" / vocab_file(args.pose_estimator)
         sentences = {}
-        for split in ('train', 'val'):
+        for split in ("train", "val"):
             df = load_annotations(data, split)
-            sentences.update(zip(df['SENTENCE_NAME'], df['SENTENCE']))
-    itos = [PAD, BOS, EOS, UNK] + (data["processed"] / "splits" / "vocab.txt").read_text().split()
+            sentences.update(zip(df["SENTENCE_NAME"], df["SENTENCE"]))
+    itos = [PAD, BOS, EOS, UNK] + vocab_path.read_text().split()
     words = {w: i for i, w in enumerate(itos)}
     root = data["processed"] / folder(args.pose_estimator, args.smoke)
     splits = {s: load_split(root / s, sentences, words, train_cfg["max_frames"],
@@ -224,7 +255,9 @@ def main() -> None:
     loss_fn = nn.CrossEntropyLoss(ignore_index=words[PAD],
                                   label_smoothing=train_cfg["label_smoothing"])
 
-    for epoch in range(1, train_cfg["epochs"] + 1):
+    epochs = args.epochs or train_cfg["epochs"]
+    best = {"bleu": -1.0, "epoch": 0, "state": None, "metrics": None}
+    for epoch in range(1, epochs + 1):
         model.train()
         total = 0.0
         for frames, frame_pad, tokens, _ in loaders["train"]:
@@ -236,14 +269,34 @@ def main() -> None:
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
             total += loss.item()
-        print(f"epoch {epoch}: train loss {total / len(loaders['train']):.3f}")
+        line = f"epoch {epoch}: train loss {total / len(loaders['train']):.3f}"
+        if args.eval_every and (epoch % args.eval_every == 0 or epoch == epochs):
+            scored = evaluate(model, loaders["val"], itos, words, device, train_cfg["max_tokens"])
+            if scored["bleu"] > best["bleu"]:
+                best = {"bleu": scored["bleu"], "epoch": epoch, "metrics": scored,
+                        "state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}}
+            line += f" | val BLEU {scored['bleu']:.2f} (best {best['bleu']:.2f} @ {best['epoch']})"
+            if args.patience and epoch - best["epoch"] >= args.patience:
+                print(line, flush=True)
+                print(f"early stop: no better val BLEU for {args.patience} epochs", flush=True)
+                break
+        print(line, flush=True)
+    epochs_run = epoch
 
-    metrics = evaluate(model, loaders["val"], itos, words, device, train_cfg["max_tokens"])
+    if best["state"] is not None:  # report the selected checkpoint, not the last epoch
+        model.load_state_dict(best["state"])
+        metrics = best["metrics"]
+    else:
+        metrics = evaluate(model, loaders["val"], itos, words, device, train_cfg["max_tokens"])
     run_dir = cfg["run_dir"] / ("smoke" if args.smoke else "full") / f"seed_{seed}"
     if args.sports_root:
         run_dir = cfg['run_dir'] / 'sports' / args.pose_estimator / f'seed_{seed}'
     elif args.pose_estimator != "mediapipe":
         run_dir = cfg["run_dir"] / args.pose_estimator / ("smoke" if args.smoke else "full") / f"seed_{seed}"
+    if args.subset:
+        run_dir = cfg["run_dir"] / args.subset / args.pose_estimator / f"seed_{seed}"
+    if args.tag:
+        run_dir = run_dir.parent.parent / args.tag / run_dir.parent.name / run_dir.name
     run_dir.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), run_dir / "model.pt")
 
@@ -258,7 +311,11 @@ def main() -> None:
         "approach": args.approach,
         "source": args.pose_estimator,
         "dataset": "sports" if args.sports_root else "baseline",
+        "subset": args.subset,
+        "tag": args.tag,
         "smoke": args.smoke,
+        "epochs_run": epochs_run,
+        "best_epoch": best["epoch"] if best["state"] is not None else epochs_run,
         "seed": seed,
         "split": "val",
         "n_train": len(splits["train"]),

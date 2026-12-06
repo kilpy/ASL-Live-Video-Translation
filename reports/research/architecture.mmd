@@ -1,0 +1,45 @@
+flowchart TB
+    subgraph IN["1 · Input and pose features"]
+        direction LR
+        V["Signer video<br/>How2Sign Sports clip or webcam"]
+        P["Pose estimation<br/>MediaPipe Holistic, 12 fps<br/>runs live; ViTPose, RTMW, DWPose tied"]
+        R["Keypoint reduction<br/>7 upper-body + 2 × 21 hand points, x/y<br/>+ 3 detection flags = 101 per frame"]
+        N["Normalization<br/>center on shoulders, scale by shoulder width<br/>fill gaps, cap at 300 frames"]
+        V --> P --> R --> N
+    end
+
+    subgraph MODEL["2 · BASELINE seq2seq · 5.5M parameters"]
+        direction LR
+        E["Pose encoder<br/>Linear 101 → 256 + ReLU<br/>2-layer BiGRU, 128 per direction"]
+        D["Text decoder<br/>3-layer Transformer, d = 256, 4 heads<br/>cross-attends to every frame<br/>4,809-word sports vocabulary"]
+        E -- "frame memory<br/>T × 256" --> D
+    end
+
+    subgraph OUT["3 · Decoding"]
+        direction LR
+        B["Beam search<br/>width 4, trigram blocking<br/>stops repetition loops"]
+        T["English sentence<br/>+ confidence score"]
+        B --> T
+    end
+
+    subgraph TRAIN["Training only"]
+        direction LR
+        A["Pose augmentation<br/>rotate ±10°, scale ±15%, shift<br/>speed 0.8–1.2×, drop 10% of frames"]
+        L["Objective<br/>cross-entropy, label smoothing 0.1<br/>AdamW 3e-4, batch 32"]
+        S["Checkpoint selection<br/>val BLEU every 5 epochs<br/>only if ≥ 50% of outputs differ"]
+    end
+
+    N --> E
+    D --> B
+    A -.-> E
+    L -.-> D
+    S -.-> D
+
+    classDef stage fill:#ffffff,stroke:#2a78d6,stroke-width:1.5px,color:#0b0b0b
+    classDef model fill:#eef5fd,stroke:#1c5cab,stroke-width:2px,color:#0b0b0b
+    classDef result fill:#1c5cab,stroke:#1c5cab,color:#ffffff
+    classDef train fill:#f6f6f3,stroke:#898781,stroke-dasharray:4 3,color:#52514e
+    class V,P,R,N,B stage
+    class E,D model
+    class T result
+    class A,L,S train

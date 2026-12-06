@@ -28,6 +28,17 @@ data:
     repo: ASL-Live-Video-Translation/how2sign-realigned-mediapipe
     revision: cc13431f7b22b01a40aadb6551ec40b0d03f9dd0
 
+  # Full dataset via How2Sign's own OpenPose keypoints (keypoints.py), the `openpose` source.
+  # The clips follow the original timestamps, so they are stitched and re-cut at the realigned ones.
+  keypoints:
+    fps: 24            # frame rate of the published clips
+    min_coverage: 0.8  # keep a sentence only if clips cover this share of its realigned window
+    vocab_size: 5000   # the 1,000-word subset vocabulary would turn most full-set words into <unk>
+
+  # Sports and Fitness subset (train.py --subset sports), published as the sports_* configs.
+  # Thresholds match the published subset: words by our tokenizer, frames before 2x subsampling.
+  sports: {min_words: 10, min_source_frames: 50}
+
   # Subset selection (dataset.py). Vocabulary comes from train only.
   vocab_size: 1000
   n_train_sentences: 2000  # whole videos, most covered sentences first, to limit downloads
