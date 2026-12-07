@@ -5,6 +5,36 @@ import pytest
 from asl_translate import demo_inference
 
 
+def test_video_input_samples_and_rejects_long_clips(monkeypatch):
+    import threading
+
+    from asl_translate import desktop
+
+    class Capture:
+        def __init__(self, count):
+            self.count, self.released = count, False
+        def isOpened(self):
+            return True
+        def get(self, prop):
+            return 30
+        def read(self):
+            self.count -= 1
+            return (True, np.zeros((10, 10, 3), dtype=np.uint8)) if self.count >= 0 else (False, None)
+        def release(self):
+            self.released = True
+
+    capture = Capture(61)
+    monkeypatch.setattr(desktop.cv2, "VideoCapture", lambda path: capture)
+    frames = desktop.read_video("video.mp4", threading.Event())
+    assert len(frames) == 31
+    assert frames[-1][0] == 2
+    assert capture.released
+    capture = Capture(902)
+    with pytest.raises(ValueError, match="30-second limit"):
+        desktop.read_video("video.mp4", threading.Event())
+    assert capture.released
+
+
 def test_sampling_preserves_duration_when_camera_is_slow():
     frames = [(0.0, "first"), (0.11, "second"), (0.20, "third")]
     sampled = demo_inference.sample_frames(frames, 15)

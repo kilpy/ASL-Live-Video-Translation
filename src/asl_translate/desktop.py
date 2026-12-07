@@ -1,5 +1,6 @@
 """Desktop push-to-sign demo: python -m asl_translate.desktop."""
 import argparse
+import math
 import os
 import queue
 import threading
@@ -19,6 +20,39 @@ MIN_SECONDS = 0.5
 MAX_SECONDS = 30
 CAPTURE_FPS = 15
 CAMERA_READ_RETRIES = 10
+
+
+def read_video(path, cancel):
+    """Decode a short video into the timestamped frames used by the demo."""
+    cap = cv2.VideoCapture(str(path))
+    try:
+        if not cap.isOpened():
+            raise ValueError("Could not open this video file.")
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        if not math.isfinite(fps) or fps <= 0:
+            raise ValueError("Could not determine the video's frame rate.")
+        frames, index, next_sample = [], 0, 0.0
+        while not cancel.is_set():
+            ok, frame = cap.read()
+            if not ok or frame is None:
+                break
+            timestamp = index / fps
+            index += 1
+            if timestamp >= MAX_SECONDS:
+                raise ValueError(f"Video exceeds the {MAX_SECONDS}-second limit.")
+            if timestamp + 1e-6 < next_sample:
+                continue
+            if frame.shape[1] > 960:
+                frame = cv2.resize(frame, (960, round(frame.shape[0] * 960 / frame.shape[1])))
+            frames.append((timestamp, frame))
+            next_sample = (math.floor(timestamp * CAPTURE_FPS + 1e-6) + 1) / CAPTURE_FPS
+        if cancel.is_set():
+            raise RuntimeError("Video processing cancelled.")
+        if len(frames) < 2 or (index - 1) / fps < MIN_SECONDS:
+            raise ValueError("Video is too short. Please choose a clip at least 0.5 seconds long.")
+        return frames
+    finally:
+        cap.release()
 
 # Upper body and 21-point MediaPipe hands. Face landmarks are drawn as points.
 BODY_EDGES = [(11, 12), (11, 13), (13, 15), (12, 14), (14, 16)]
@@ -96,6 +130,8 @@ class Demo:
         self.button = ttk.Button(controls, text="Start recording", command=self.toggle,
                                  state="disabled")
         self.button.pack(side="left")
+        self.video_button = ttk.Button(controls, text="Choose video…", command=self.choose_video)
+        self.video_button.pack(side="left", padx=8)
         self.show_details = tk.BooleanVar(value=False)
         ttk.Checkbutton(controls, text="Show pipeline", variable=self.show_details,
                         command=self.toggle_details).pack(side="left", padx=8)
@@ -358,6 +394,7 @@ class Demo:
             self.word.set("")
             self.attention_label.set("Baseline attention is available after translation.")
             self.selector.configure(state="disabled")
+            self.video_button.configure(state="disabled")
             self.camera_controls(False)
             self.button.configure(text="Stop recording")
             self.status.set("Recording… Press stop when you finish signing.")
@@ -371,6 +408,7 @@ class Demo:
             self.status.set("Recording too short. Please try again.")
             self.selector.configure(state="readonly")
             self.camera_controls(True)
+            self.video_button.configure(state="normal")
             self.button.configure(state="normal" if self.camera_ready else "disabled")
             return
         self.processing = True
@@ -378,6 +416,39 @@ class Demo:
         self.status.set(f"Processing {self.model.get()}…")
         threading.Thread(target=self.translate,
                          args=(frames, self.model.get(), self.show_details.get())).start()
+
+    def choose_video(self):
+        """Select a video and translate it without needing a camera."""
+        from tkinter import filedialog
+
+        if self.processing or self.recording:
+            return
+        path = filedialog.askopenfilename(
+            title="Choose a video to translate",
+            filetypes=[("Video files", "*.mp4 *.mov *.m4v *.avi *.mkv"), ("All files", "*")])
+        if not path:
+            return
+        self.processing = True
+        self.output.set("")
+        self.attention = self.recorded_features = None
+        self.review_button.configure(state="disabled")
+        self.word_selector.configure(values=[], state="disabled")
+        self.word.set("")
+        self.attention_label.set("Baseline attention is available after translation.")
+        self.selector.configure(state="disabled")
+        self.button.configure(state="disabled")
+        self.video_button.configure(state="disabled")
+        self.camera_controls(False)
+        self.status.set(f"Reading {Path(path).name}…")
+        threading.Thread(target=self.translate_video,
+                         args=(path, self.model.get(), self.show_details.get()), daemon=True).start()
+
+    def translate_video(self, path, model, collect_features):
+        try:
+            frames = read_video(path, self.closed)
+            self.translate(frames, model, collect_features)
+        except Exception as exc:  # noqa: BLE001 - show file errors in the window
+            self.events.put(("translation_error", str(exc)))
 
     def translate(self, frames, model, collect_features=False):
         progress = lambda message: self.events.put(("progress", message))
@@ -405,7 +476,7 @@ class Demo:
                     self.camera_ready = True
                     if not self.processing:
                         self.button.configure(state="normal")
-                    self.status.set(f"{self.camera_name} ready")
+                        self.status.set(f"{self.camera_name} ready")
                 elif kind == "limit":
                     self.stop_recording()
                 elif kind == "progress":
@@ -438,10 +509,12 @@ class Demo:
                         self.status.set(message + " Stop recording to translate captured frames.")
                     else:
                         self.button.configure(state="disabled")
-                        self.status.set(message)
+                        if not getattr(self, "processing", False):
+                            self.status.set(message)
                 elif kind in ("result", "translation_error"):
                     self.processing = False
                     self.button.configure(state="normal" if self.camera_ready else "disabled")
+                    self.video_button.configure(state="normal")
                     self.selector.configure(state="readonly")
                     self.camera_controls(True)
                     if kind == "result":

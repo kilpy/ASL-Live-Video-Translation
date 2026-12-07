@@ -38,32 +38,63 @@ uv run ruff check .
 
 ### Desktop demo
 
-On macOS, build the clickable app with `scripts/build_demo_macos.sh`, then open
-`dist/ASL Translation.app`. Keep the app in `dist/`; it uses this checkout's `.venv` and models.
-Alternatively run `.venv/bin/python -m asl_translate.desktop`. Allow camera access, select a model, and use
+The app runs on macOS with Python 3.12, Tkinter and the model assets below. The app and model
+weights are **not included in Git**: each teammate needs a local checkout, environment and
+the assets from the team. The built app is a launcher tied to its checkout, not a portable release.
+
+1. Run `uv sync` as above, then check Tkinter with `.venv/bin/python -c 'import tkinter; print(tkinter.TkVersion)'`.
+   If it fails, install a Tk-enabled Python 3.12 (such as the [python.org macOS installer](https://www.python.org/downloads/macos/))
+   and create the environment with `uv venv --python /path/to/python3.12 .venv`, followed by `uv sync`.
+2. Obtain the baseline checkpoint from the team and put it at `models/BASELINE/full/seed_0/model.pt`.
+   MediaPipe's `models/holistic_landmarker.task` is downloaded on first use if absent.
+3. Install Apple's command line developer tools (`xcode-select --install`), run
+   `scripts/build_demo_macos.sh`, and open `dist/ASL Translation.app`. Keep it in `dist/`.
+   Alternatively launch with `.venv/bin/python -m asl_translate.desktop`.
+
+Allow camera access when prompted to use live capture. Select a model and use
 **Start recording** / **Stop recording**. Recordings are limited to 30 seconds and are processed
-after stopping. The preview is mirrored; the model receives the original image. If the camera is
+after stopping. To translate an existing clip, select a model and choose **Choose video…**;
+videos must be between 0.5 and 30 seconds long. This also works without a camera. The preview
+shows the camera, while the chosen file is processed in the background. The preview is mirrored;
+the model receives the original image. If the camera is
 unavailable, use **Switch / retry camera** to retry or select another camera by name; another
 app may be using the device. You can also use `--camera 1` or `--device cpu` at launch. Tkinter must be available in the Python
-environment; a Python build without `_tkinter` needs a Tk-enabled Python installation.
+environment. The launcher log is `logs/desktop-app.log`.
 
-Enable **Show pipeline** before recording to see a live landmark estimate and review the actual
-recording's detections after processing. The live preview uses a separate MediaPipe tracker;
+Enable **Show pipeline** before recording or selecting a video to review the actual
+input's detections after processing. The live preview uses a separate MediaPipe tracker;
 DEEP's recording review also shows its face and hand crops alongside its own detections. For the baseline, select an output
 word to see its approximate attention peak; this is not a sign-to-word alignment. Recordings remain
 in memory, while DEEP's temporary video and intermediate files are removed after processing.
 
-The baseline needs `models/BASELINE/full/seed_0/model.pt` and
-`models/holistic_landmarker.task`. DEEP additionally needs the two DEEP checkpoints, SHuBERT
-weights, a local ByT5 configuration in `models/byt5-small/`, and the original
+For DEEP, obtain these additional files from the team (preserve the directory structure):
+
+```text
+models/DEEP/full/seed_0/{model.pt,build.json}       # DEEP (general)
+models/DEEP/sports_ft_full/seed_0/{model.pt,build.json}
+models/shubert/shubert_state_dict.pt
+models/yolov8n.pt
+models/byt5-small/config.json
+```
+
+DEEP also needs the original
 [SHuBERT preprocessing checkout](https://github.com/ShesterG/SHuBERT) with a separate Python
 environment and its face/hand DINO and MediaPipe weights. Set `ASL_SHUBERT_ROOT` to that checkout
 and, if needed, `ASL_SHUBERT_PYTHON` to its interpreter; the demo also finds a checkout at
-`.venv/shubert-source`. The checkout's `weights/` must contain `face_dinov2_checkpoint.pth`,
+`.venv/shubert-source`. Its Python environment must have the preprocessing dependencies from
+SHuBERT's [installation guide](https://github.com/ShesterG/SHuBERT/blob/main/QUICKSTART.md);
+those upstream environment files were designed for a different platform and may need adaptation
+on macOS. The checkout's `weights/` must contain `face_dinov2_checkpoint.pth`,
 `hands_dinov2_checkpoint.pth`, `face_landmarker.task`, and `hand_landmarker.task`. DINO weights
 are available from the SHuBERT authors' linked Drive folder. A local DINOv2 checkout at
 `$ASL_SHUBERT_ROOT/dinov2` avoids downloading its code at runtime. The demo uses the OpenCV
 decord substitute in `cluster/shubert/decord_shim` and adjusts upstream DINO inference for MPS/CPU.
+The tested checkout revisions are SHuBERT `cc1929326075bfbad7ad73159b2acf84356059bb` and
+DINOv2 `7764ea0f912e53c92e82eb78a2a1631e92725fc8`. When using the clickable app, environment
+variables must be available to the app process; the default checkout path avoids that requirement.
+The working Mac preprocessing environment uses MediaPipe 0.10.21, NumPy 1.26.4,
+OpenCV 4.11, Ultralytics 8.3.107, timm 1.0.15, PyTorch 2.15 and torchvision 0.29.2.
+Setting it up from scratch on another machine has not yet been validated.
 
 DEEP preprocessing and output quality still need to be compared against the exact training
 pipeline before relying on its translations. The models can generate plausible but incorrect

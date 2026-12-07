@@ -24,9 +24,6 @@ if authorization == .notDetermined {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
     }
 }
-if AVCaptureDevice.authorizationStatus(for: .video) != .authorized {
-    fail("Allow ASL Translation to use the camera in System Settings → Privacy & Security → Camera, then reopen the app.")
-}
 let process = Process()
 process.executableURL = python
 process.arguments = ["-m", "asl_translate.desktop"]
