@@ -4,13 +4,19 @@ import ctypes.util
 import sys
 
 
-def camera_devices():
-    """Return ``(unique_id, name)`` pairs without opening a camera.
+def opencv_camera_order(devices):
+    """Match the macOS backend's NSString unique-ID ordering."""
+    return sorted(devices, key=lambda device: device[0].encode("utf-16-be"))
 
-    OpenCV's AVFoundation backend concatenates video and muxed devices in this order.
+
+def camera_inventory():
+    """Return ordered ``(unique_id, name)`` pairs and the system default device ID.
+
+    OpenCV's macOS AVFoundation backend combines video and muxed devices, then sorts
+    them by unique ID before using the requested camera index.
     """
     if sys.platform != "darwin":
-        return []
+        return [], None
     objc = ctypes.CDLL(ctypes.util.find_library("objc"))
     av = ctypes.CDLL(ctypes.util.find_library("AVFoundation"))
     ctypes.CDLL(ctypes.util.find_library("Foundation"))
@@ -41,9 +47,19 @@ def camera_devices():
                     encoded = send(string, "UTF8String", ctypes.c_char_p)
                     values.append(encoded.decode("utf-8") if encoded else "")
                 out.append(tuple(values))
-        return out
+        video_type = ctypes.c_void_p.in_dll(av, "AVMediaTypeVideo").value
+        default = send(device_class, "defaultDeviceWithMediaType:", ctypes.c_void_p,
+                       (ctypes.c_void_p,), (video_type,))
+        unique_id = send(default, "uniqueID", ctypes.c_void_p) if default else None
+        encoded = send(unique_id, "UTF8String", ctypes.c_char_p) if unique_id else None
+        return opencv_camera_order(out), encoded.decode("utf-8") if encoded else None
     finally:
         send(pool, "drain", None)
+
+
+def camera_devices():
+    """List camera IDs and names in OpenCV's macOS index order without opening them."""
+    return camera_inventory()[0]
 
 
 def camera_index(camera):

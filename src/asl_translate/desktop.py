@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from asl_translate.cameras import camera_devices, camera_index
+from asl_translate.cameras import camera_devices, camera_index, camera_inventory
 from asl_translate.demo_inference import MODELS, translate_baseline, translate_deep
 from asl_translate.features import LEFT_HAND, RIGHT_HAND
 from asl_translate.pose import MediaPipeEstimator
@@ -56,7 +56,7 @@ def draw_landmarks(frame, landmarks):
 class Demo:
     """A Tk window whose camera and inference work run off the UI thread."""
 
-    def __init__(self, root, camera=0, device="auto"):
+    def __init__(self, root, camera=None, device="auto"):
         import tkinter as tk
         from tkinter import ttk
 
@@ -74,7 +74,7 @@ class Demo:
         self.latest = None
         self.processing = False
         self.camera_ready = False
-        self.camera_name = f"Camera {camera}"
+        self.camera_name = f"Camera {camera}" if camera is not None else "Default camera"
         self.camera_choices = {}
         self.camera_changed = threading.Event()
         self.overlay_enabled = False
@@ -143,9 +143,12 @@ class Demo:
         """Refresh names without opening or interrupting any camera."""
         previous = self.camera_choices.get(self.camera_choice.get())
         try:
-            devices = camera_devices()
+            if initial and self.camera is None:
+                devices, preferred = camera_inventory()
+            else:
+                devices, preferred = camera_devices(), None
         except (OSError, ValueError, AttributeError):
-            devices = []
+            devices, preferred = [], None
         # Numeric fallback keeps the existing non-macOS CLI usable when names are unavailable.
         if not devices:
             devices = [(index, f"Camera {index}") for index in range(10)]
@@ -157,9 +160,12 @@ class Demo:
             choices[label] = identifier
         self.camera_choices = choices
         self.camera_selector.configure(values=list(choices))
-        wanted = previous if previous is not None else (devices[self.camera][0]
-                                                        if initial and isinstance(self.camera, int)
-                                                        and 0 <= self.camera < len(devices) else None)
+        if initial and self.camera is None:
+            wanted = preferred if any(identifier == preferred for identifier, _ in devices) else devices[0][0]
+        else:
+            wanted = previous if previous is not None else (devices[self.camera][0]
+                                                            if initial and isinstance(self.camera, int)
+                                                            and 0 <= self.camera < len(devices) else None)
         label = next((name for name, identifier in choices.items() if identifier == wanted), "")
         self.camera_choice.set(label)
         if initial and label:
@@ -467,7 +473,7 @@ class Demo:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--camera", type=int, default=0)
+    parser.add_argument("--camera", type=int, default=None, help="camera index (default: macOS default)")
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "mps", "cuda"])
     args = parser.parse_args()
     # A locally provisioned Tcl/Tk can be used with Python builds that omit Tkinter.

@@ -357,3 +357,34 @@ def test_camera_menu_uses_names_and_distinguishes_duplicates(monkeypatch):
     app.refresh_cameras()
     assert app.camera_choice.get() == "Webcam (2)"
     assert app.camera_choices[app.camera_choice.get()] == "second"
+
+
+def test_camera_names_match_opencv_unique_id_order(monkeypatch):
+    from asl_translate import cameras
+
+    unsorted = [("z-facetime", "FaceTime HD Camera"), ("a-obs", "OBS Virtual Camera")]
+    ordered = cameras.opencv_camera_order(unsorted)
+    assert [name for _, name in ordered] == ["OBS Virtual Camera", "FaceTime HD Camera"]
+    monkeypatch.setattr(cameras, "camera_devices", lambda: ordered)
+    assert cameras.camera_index("z-facetime") == 1
+
+
+def test_camera_menu_prefers_system_default_not_first_sorted_device(monkeypatch):
+    from types import SimpleNamespace
+
+    from asl_translate import desktop
+
+    app = desktop.Demo.__new__(desktop.Demo)
+    app.camera = None
+    app.camera_choices = {}
+    class Choice:
+        value = ""
+        def get(self): return self.value
+        def set(self, value): self.value = value
+    app.camera_choice = Choice()
+    app.camera_selector = SimpleNamespace(configure=lambda **kwargs: None)
+    monkeypatch.setattr(desktop, "camera_inventory", lambda: (
+        [("phone", "iPhone Camera"), ("builtin", "FaceTime HD Camera")], "builtin"))
+    app.refresh_cameras(initial=True)
+    assert app.camera == "builtin"
+    assert app.camera_choice.get() == "FaceTime HD Camera"
