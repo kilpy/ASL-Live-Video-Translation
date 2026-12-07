@@ -108,9 +108,252 @@ def test_model_selection_dispatches_to_selected_checkpoint(monkeypatch):
     app.events = queue.Queue()
     app.closed = threading.Event()
     app.device = "cpu"
-    monkeypatch.setattr(desktop, "translate_baseline", lambda frames, device, progress: ("baseline", {}))
-    monkeypatch.setattr(desktop, "translate_deep", lambda frames, name, device, cancel, progress: (name, {}))
+    monkeypatch.setattr(desktop, "translate_baseline",
+                        lambda frames, device, progress, details, features: ("baseline", {}))
+    monkeypatch.setattr(desktop, "translate_deep",
+                        lambda frames, name, device, cancel, progress, features: (name, {}))
     for name, expected in [("Baseline", "baseline"), ("DEEP (general)", "DEEP (general)"),
                            ("DEEP (sports)", "DEEP (sports)")]:
         app.translate([], name)
         assert app.events.get_nowait() == ("result", (expected, {}))
+
+
+def test_landmark_overlay_draws_only_valid_points():
+    from asl_translate.desktop import draw_landmarks
+
+    frame = np.zeros((100, 100, 3), dtype=np.uint8)
+    landmarks = np.full((553, 3), np.nan, dtype=np.float32)
+    landmarks[11, :2] = [0.2, 0.3]
+    landmarks[12, :2] = [0.7, 0.3]
+    landmarks[33, :2] = [0.5, 0.2]
+    landmarks[511, :2] = [0.4, 0.6]
+    rendered = draw_landmarks(frame, landmarks)
+    assert np.any(rendered[30, 20])
+    assert np.any(rendered[20, 50])
+    assert np.any(rendered[60, 40])
+    assert not frame.any()
+
+
+def test_deep_review_uses_cropped_video_and_original_detections(tmp_path, monkeypatch):
+    import json
+
+    (tmp_path / "pose").mkdir()
+    (tmp_path / "crops").mkdir()
+    (tmp_path / "crops/recording.mp4").touch()
+    (tmp_path / "pose/recording_pose.json").write_text(json.dumps({
+        "0": {"pose_landmarks": [[[0.1, 0.2, 0.3]]],
+              "face_landmarks": [[[0.4, 0.5, 0.6]]],
+              "hand_landmarks": [[[0.7, 0.8, 0.9]]]},
+    }))
+
+    class Capture:
+        def __init__(self):
+            self.reads = 0
+        def read(self):
+            self.reads += 1
+            return (True, np.zeros((10, 10, 3), dtype=np.uint8)) if self.reads == 1 else (False, None)
+        def release(self):
+            pass
+
+    monkeypatch.setattr(demo_inference.cv2, "VideoCapture", lambda path: Capture())
+    review = demo_inference.deep_review(tmp_path, 15)
+    assert len(review) == 1
+    _, _, points, crops = review[0]
+    np.testing.assert_allclose(points[0], [0.1, 0.2, 0.3])
+    np.testing.assert_allclose(points[33], [0.4, 0.5, 0.6])
+    np.testing.assert_allclose(points[511], [0.7, 0.8, 0.9])
+    assert np.isnan(points[532]).all()
+    assert crops == (None, None, None)
+
+
+def test_deep_review_only_shows_synchronized_crop_streams(tmp_path, monkeypatch):
+    import json
+
+    for folder in ("pose", "crops", "face", "hands"):
+        (tmp_path / folder).mkdir()
+    (tmp_path / "pose/recording_pose.json").write_text(json.dumps({"0": {}, "1": {}}))
+    for name in ("crops/recording.mp4", "face/recording_face.mp4", "hands/recording_hand1.mp4"):
+        (tmp_path / name).touch()
+
+    class Capture:
+        def __init__(self, path):
+            self.remaining = 1 if "hand1" in path else 2
+        def get(self, prop):
+            return 15
+        def read(self):
+            if self.remaining:
+                self.remaining -= 1
+                return True, np.full((10, 10, 3), self.remaining + 1, dtype=np.uint8)
+            return False, None
+        def release(self):
+            pass
+
+    monkeypatch.setattr(demo_inference.cv2, "VideoCapture", Capture)
+    review = demo_inference.deep_review(tmp_path, 15)
+    assert len(review) == 2
+    assert review[0][3][0].shape == (160, 160, 3)
+    assert review[0][3][0][0, 0, 0] == 2
+    assert review[1][3][0][0, 0, 0] == 1
+    assert review[0][3][1:] == (None, None)
+
+
+def test_attention_reports_peak_as_approximate_time():
+    from types import SimpleNamespace
+
+    from asl_translate.desktop import Demo
+
+    app = Demo.__new__(Demo)
+    app.attention = (SimpleNamespace(words=["hello"], attention=np.array([[0.1, 0.8, 0.1]])),
+                     [0.0, 0.5, 1.0])
+    app.word_selector = SimpleNamespace(current=lambda: 0)
+    output = []
+    app.attention_label = SimpleNamespace(set=output.append)
+    app.show_attention()
+    assert "0.50s" in output[0]
+    assert "not a sign-to-word alignment" in output[0]
+
+
+def test_camera_retries_transient_failures(monkeypatch):
+    import queue
+    import threading
+
+    from asl_translate import desktop
+
+    app = desktop.Demo.__new__(desktop.Demo)
+    app.closed = threading.Event()
+    app.camera_changed = threading.Event()
+    app.camera = 0
+    app.events = queue.Queue()
+    app.lock = threading.Lock()
+    app.overlay_enabled = False
+    app.recording = False
+    app.latest = None
+
+    class Capture:
+        def __init__(self):
+            self.reads, self.released = 0, False
+        def isOpened(self):
+            return True
+        def read(self):
+            self.reads += 1
+            if self.reads < 3:
+                return False, None
+            app.closed.set()
+            return True, np.zeros((10, 10, 3), dtype=np.uint8)
+        def release(self):
+            self.released = True
+
+    capture = Capture()
+    monkeypatch.setattr(desktop.cv2, "VideoCapture", lambda index: capture)
+    app.camera_loop()
+    assert app.events.get_nowait() == ("camera", 0)
+    assert app.latest is not None
+    assert capture.released
+
+
+def test_camera_retry_switches_device_after_failure(monkeypatch):
+    import queue
+    import threading
+
+    from asl_translate import desktop
+
+    app = desktop.Demo.__new__(desktop.Demo)
+    app.closed = threading.Event()
+    app.camera_changed = threading.Event()
+    app.camera = 0
+    app.events = queue.Queue()
+    app.lock = threading.Lock()
+    app.overlay_enabled = False
+    app.recording = False
+    released = []
+
+    class Capture:
+        def __init__(self, index):
+            self.index = index
+        def isOpened(self):
+            return True
+        def read(self):
+            if self.index == 0:
+                return False, None
+            app.closed.set()
+            return True, np.zeros((10, 10, 3), dtype=np.uint8)
+        def release(self):
+            released.append(self.index)
+
+    monkeypatch.setattr(desktop, "CAMERA_READ_RETRIES", 2)
+    monkeypatch.setattr(desktop.cv2, "VideoCapture", Capture)
+    worker = threading.Thread(target=app.camera_loop)
+    worker.start()
+    kind, (index, _) = app.events.get(timeout=5)
+    assert (kind, index) == ("error", 0)
+    app.camera = 1
+    app.camera_changed.set()
+    assert app.events.get(timeout=5) == ("camera", 1)
+    worker.join(timeout=5)
+    assert not worker.is_alive()
+    assert released == [0, 1]
+
+
+def test_camera_failure_preserves_in_progress_recording():
+    import queue
+    import threading
+    from types import SimpleNamespace
+
+    from asl_translate.desktop import Demo
+
+    app = Demo.__new__(Demo)
+    app.closed = threading.Event()
+    app.events = queue.Queue()
+    app.events.put(("error", (0, "Camera stopped")))
+    app.camera = 0
+    app.camera_ready = True
+    app.recording = True
+    app.frames = [(0.0, "captured frame")]
+    app.lock = threading.Lock()
+    app.latest = app.latest_overlay = None
+    app.overlay_enabled = False
+    app.preview = SimpleNamespace(configure=lambda **kwargs: None)
+    messages = []
+    app.status = SimpleNamespace(set=messages.append)
+    app.root = SimpleNamespace(after=lambda *args: None)
+    app.update()
+    assert app.recording
+    assert app.frames == [(0.0, "captured frame")]
+    assert not app.camera_ready
+    assert "Stop recording" in messages[0]
+
+
+def test_camera_names_follow_stable_device_ids(monkeypatch):
+    from asl_translate import cameras
+
+    monkeypatch.setattr(cameras, "camera_devices", lambda: [("usb", "Webcam"), ("built-in", "FaceTime")])
+    assert cameras.camera_index("built-in") == 1
+    monkeypatch.setattr(cameras, "camera_devices", lambda: [("built-in", "FaceTime"), ("usb", "Webcam")])
+    assert cameras.camera_index("built-in") == 0
+    with pytest.raises(RuntimeError, match="no longer available"):
+        cameras.camera_index("disconnected")
+
+
+def test_camera_menu_uses_names_and_distinguishes_duplicates(monkeypatch):
+    from types import SimpleNamespace
+
+    from asl_translate import desktop
+
+    app = desktop.Demo.__new__(desktop.Demo)
+    app.camera = 0
+    app.camera_choices = {}
+    class Choice:
+        value = ""
+        def get(self): return self.value
+        def set(self, value): self.value = value
+    app.camera_choice = Choice()
+    options = []
+    app.camera_selector = SimpleNamespace(configure=lambda **kw: options.extend(kw["values"]))
+    monkeypatch.setattr(desktop, "camera_devices", lambda: [("first", "Webcam"), ("second", "Webcam")])
+    app.refresh_cameras(initial=True)
+    assert options == ["Webcam", "Webcam (2)"]
+    assert app.camera == "first"
+    app.camera_choice.set("Webcam (2)")
+    app.refresh_cameras()
+    assert app.camera_choice.get() == "Webcam (2)"
+    assert app.camera_choices[app.camera_choice.get()] == "second"

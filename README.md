@@ -42,9 +42,16 @@ On macOS, build the clickable app with `scripts/build_demo_macos.sh`, then open
 `dist/ASL Translation.app`. Keep the app in `dist/`; it uses this checkout's `.venv` and models.
 Alternatively run `.venv/bin/python -m asl_translate.desktop`. Allow camera access, select a model, and use
 **Start recording** / **Stop recording**. Recordings are limited to 30 seconds and are processed
-after stopping. The preview is mirrored; the model receives the original image. Use `--camera 1`
-to select another camera or `--device cpu` to avoid MPS. Tkinter must be available in the Python
+after stopping. The preview is mirrored; the model receives the original image. If the camera is
+unavailable, use **Switch / retry camera** to retry or select another camera by name; another
+app may be using the device. You can also use `--camera 1` or `--device cpu` at launch. Tkinter must be available in the Python
 environment; a Python build without `_tkinter` needs a Tk-enabled Python installation.
+
+Enable **Show pipeline** before recording to see a live landmark estimate and review the actual
+recording's detections after processing. The live preview uses a separate MediaPipe tracker;
+DEEP's recording review also shows its face and hand crops alongside its own detections. For the baseline, select an output
+word to see its approximate attention peak; this is not a sign-to-word alignment. Recordings remain
+in memory, while DEEP's temporary video and intermediate files are removed after processing.
 
 The baseline needs `models/BASELINE/full/seed_0/model.pt` and
 `models/holistic_landmarker.task`. DEEP additionally needs the two DEEP checkpoints, SHuBERT

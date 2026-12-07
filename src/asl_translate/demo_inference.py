@@ -53,7 +53,7 @@ def load_baseline(device):
     return model
 
 
-def translate_baseline(frames, device="auto", progress=None):
+def translate_baseline(frames, device="auto", progress=None, details=None, features=None):
     """Extract holistic landmarks and run the trained pose baseline."""
     start = time.monotonic()
     if progress:
@@ -64,16 +64,82 @@ def translate_baseline(frames, device="auto", progress=None):
         progress("Extracting pose landmarks…")
     selected = sample_frames(frames, model.fps)
     landmarks = MediaPipeEstimator().extract(selected)
+    if features:
+        features([(timestamp / 1000, small_frame(frame), row)
+                  for (timestamp, frame), row in zip(selected, landmarks)],
+                 "Baseline: actual MediaPipe detections; face is not used by the model.")
     reduced = reduce(landmarks, model.features)
     if not reduced["detected"][:, 1:].any():
         raise ValueError("No hands detected. Keep your hands visible and try recording again.")
     extracted = time.monotonic()
     if progress:
         progress("Translating…")
-    text, _ = model.translate(reduced["points"], reduced["detected"])
+    explanation = model.explain(reduced["points"], reduced["detected"])
+    text = model.separator.join(explanation.words)
+    if details:
+        details(explanation, [timestamp / 1000 for timestamp, _ in selected])
     finished = time.monotonic()
     return text, {"load": loaded - start, "features": extracted - loaded,
                   "translate": finished - extracted}
+
+
+def small_frame(frame):
+    """Bound memory used to review a recording's actual preprocessing."""
+    height, width = frame.shape[:2]
+    return cv2.resize(frame, (640, round(height * 640 / width))) if width > 640 else frame.copy()
+
+
+def deep_review(work, fps):
+    """Read the signer, landmarks and face/hand crops before temporary files are removed."""
+    path = work / "pose/recording_pose.json"
+    video = work / "crops/recording.mp4"
+    if not path.is_file() or not video.is_file():
+        return []
+    poses = json.loads(path.read_text())
+    capture = cv2.VideoCapture(str(video))
+    frames = []
+    try:
+        index = 0
+        while True:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            row = poses.get(str(index)) or {}
+            landmarks = np.full((553, 3), np.nan, dtype=np.float32)
+            for key, parts in (("pose_landmarks", [slice(0, 33)]),
+                               ("face_landmarks", [slice(33, 511)]),
+                               ("hand_landmarks", [slice(511, 532), slice(532, 553)])):
+                for points, part in zip(row.get(key) or [], parts):
+                    points = np.asarray(points, dtype=np.float32)
+                    count = min(len(points), part.stop - part.start)
+                    if points.ndim == 2 and points.shape[1] >= 3:
+                        landmarks[part.start:part.start + count] = points[:count, :3]
+            frames.append((index / fps, small_frame(frame), landmarks))
+            index += 1
+    finally:
+        capture.release()
+    # A preprocessing script can skip initial frames. Only show streams that have one crop
+    # per signer frame: otherwise their indices are not guaranteed to represent the same time.
+    streams = []
+    for crop in (work / "face/recording_face.mp4", work / "hands/recording_hand1.mp4",
+                 work / "hands/recording_hand2.mp4"):
+        images = []
+        if crop.is_file():
+            cap = cv2.VideoCapture(str(crop))
+            try:
+                crop_fps = cap.get(cv2.CAP_PROP_FPS)
+                if np.isfinite(crop_fps) and abs(crop_fps - fps) < 0.01:
+                    while True:
+                        ok, image = cap.read()
+                        if not ok:
+                            break
+                        images.append(cv2.resize(image, (160, 160)))
+            finally:
+                cap.release()
+        streams.append(images if len(images) == len(frames) and images else None)
+    return [(timestamp, frame, landmarks,
+             tuple(stream[index] if stream is not None else None for stream in streams))
+            for index, (timestamp, frame, landmarks) in enumerate(frames)]
 
 
 def deep_assets():
@@ -155,7 +221,7 @@ def run_preprocessing(cmd, env, cancel=None):
     return output
 
 
-def translate_deep(frames, name, device="auto", cancel=None, progress=None):
+def translate_deep(frames, name, device="auto", cancel=None, progress=None, features=None):
     """Run original preprocessing, SHuBERT, and the selected trained DEEP decoder."""
     from asl_translate.models.deep import beam_translate
 
@@ -202,6 +268,11 @@ def translate_deep(frames, name, device="auto", cancel=None, progress=None):
             shim = REPO_ROOT / "cluster/shubert/decord_shim"
         env["PYTHONPATH"] = str(shim) + os.pathsep + env.get("PYTHONPATH", "")
         output = run_preprocessing(cmd, env, cancel)
+        if features:
+            review = deep_review(work, fps)
+            if review:
+                features(review, "DEEP: detections on the actual signer crop (first face and two hands "
+                         "shown). The pipeline selects detections to make face and hand image crops.")
         parts = [("dino_face", "_face"), ("dino_lhand", "_hand1"),
                  ("dino_rhand", "_hand2"), ("body", "_pose")]
         inputs = []
