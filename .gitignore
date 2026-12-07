@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+/dist/
 
 # Data: hosted on Hugging Face, pinned in configs/config.yaml.
 # Only the manifest (hashes checked at runtime) is committed.

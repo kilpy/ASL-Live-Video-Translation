@@ -36,6 +36,32 @@ uv run pytest
 uv run ruff check .
 ```
 
+### Desktop demo
+
+On macOS, build the clickable app with `scripts/build_demo_macos.sh`, then open
+`dist/ASL Translation.app`. Keep the app in `dist/`; it uses this checkout's `.venv` and models.
+Alternatively run `.venv/bin/python -m asl_translate.desktop`. Allow camera access, select a model, and use
+**Start recording** / **Stop recording**. Recordings are limited to 30 seconds and are processed
+after stopping. The preview is mirrored; the model receives the original image. Use `--camera 1`
+to select another camera or `--device cpu` to avoid MPS. Tkinter must be available in the Python
+environment; a Python build without `_tkinter` needs a Tk-enabled Python installation.
+
+The baseline needs `models/BASELINE/full/seed_0/model.pt` and
+`models/holistic_landmarker.task`. DEEP additionally needs the two DEEP checkpoints, SHuBERT
+weights, a local ByT5 configuration in `models/byt5-small/`, and the original
+[SHuBERT preprocessing checkout](https://github.com/ShesterG/SHuBERT) with a separate Python
+environment and its face/hand DINO and MediaPipe weights. Set `ASL_SHUBERT_ROOT` to that checkout
+and, if needed, `ASL_SHUBERT_PYTHON` to its interpreter; the demo also finds a checkout at
+`.venv/shubert-source`. The checkout's `weights/` must contain `face_dinov2_checkpoint.pth`,
+`hands_dinov2_checkpoint.pth`, `face_landmarker.task`, and `hand_landmarker.task`. DINO weights
+are available from the SHuBERT authors' linked Drive folder. A local DINOv2 checkout at
+`$ASL_SHUBERT_ROOT/dinov2` avoids downloading its code at runtime. The demo uses the OpenCV
+decord substitute in `cluster/shubert/decord_shim` and adjusts upstream DINO inference for MPS/CPU.
+
+DEEP preprocessing and output quality still need to be compared against the exact training
+pipeline before relying on its translations. The models can generate plausible but incorrect
+sentences; always rehearse using representative signs.
+
 Set `ASL_DATA_ROOT` to store data elsewhere. Configuration and dataset revisions are in
 [configs/config.yaml](configs/config.yaml); checksums are in [data/manifest.json](data/manifest.json).
 Training records run details in [reports/results.jsonl](reports/results.jsonl). CPU runs are

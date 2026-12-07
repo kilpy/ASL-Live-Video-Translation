@@ -197,16 +197,23 @@ def beam_translate(model: DeepSeq2Seq, layers: torch.Tensor, frame_pad: torch.Te
 
 # ---------------------------------------------------------------- one place that builds the model
 
-def build_model(enc: dict, dec: dict, settings: dict) -> DeepSeq2Seq:
+def build_model(enc: dict, dec: dict, settings: dict, pretrained: bool = True) -> DeepSeq2Seq:
     """Build DeepSeq2Seq from config, optionally wrapping ByT5 with LoRA.
 
     settings: label_smoothing, decoder_dropout, mask_id, and lora (None, or a dict with r,
     alpha, dropout, targets). With LoRA, only the adapters and the fusion layer train; ByT5's
     original weights stay frozen.
     """
-    from transformers import T5ForConditionalGeneration
+    from transformers import T5Config, T5ForConditionalGeneration
 
-    t5 = T5ForConditionalGeneration.from_pretrained(dec["checkpoint"])
+    raw_config, _ = T5Config.get_config_dict(dec["checkpoint"])
+    t5_config = T5Config.from_dict(raw_config)
+    # Transformers 5 can ignore the legacy JSON field during config construction. ByT5-small
+    # uses an untied output head; tying it overwrites the trained head when loading a checkpoint.
+    if "tie_word_embeddings" in raw_config:
+        t5_config.tie_word_embeddings = raw_config["tie_word_embeddings"]
+    t5 = (T5ForConditionalGeneration.from_pretrained(dec["checkpoint"], config=t5_config)
+          if pretrained else T5ForConditionalGeneration(t5_config))
     model = DeepSeq2Seq(t5, enc["layers"], enc["dim"], enc["dropout"],
                         settings.get("label_smoothing", 0.0), settings.get("decoder_dropout", 0.0),
                         settings.get("mask_id", 2))

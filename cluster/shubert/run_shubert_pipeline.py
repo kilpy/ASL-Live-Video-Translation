@@ -31,13 +31,15 @@ Each shard processes every num_shards-th clip and writes its own list and proble
 """
 import argparse
 import gzip
+import os
 import pickle
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(os.environ.get("ASL_SHUBERT_ROOT", Path(__file__).resolve().parent)).resolve()
 BIG = 10**9  # one batch containing every file, and no time limit
 
 
@@ -53,8 +55,25 @@ def run(step: str, script: str, *args) -> None:
     """Run one SHuBERT script with the current interpreter and stop on failure."""
     start = time.time()
     print(f"\n=== {step}", flush=True)
-    cmd = [sys.executable, str(REPO / script), *map(str, args)]
-    subprocess.run(cmd, check=True, cwd=REPO / Path(script).parent)
+    source = REPO / script
+    if script == "features/dinov2_features.py" and os.environ.get("ASL_SHUBERT_LOCAL"):
+        # Upstream hard-codes CUDA for DINO; keep its transforms and weights but use MPS/CPU.
+        code = source.read_text()
+        code = code.replace('torch.device("cuda" if torch.cuda.is_available() else "cpu")',
+                            'torch.device(os.environ.get("ASL_SHUBERT_DEVICE", "cpu"))')
+        code = code.replace('.cuda()', '.to(device)').replace(".to('cuda')", ".to(device)")
+        if os.environ.get("ASL_DINOV2_ROOT"):
+            code = code.replace("torch.hub.load('facebookresearch/dinov2', 'dinov2_vits14_reg',",
+                                "torch.hub.load(os.environ['ASL_DINOV2_ROOT'], 'dinov2_vits14_reg', "
+                                "source='local',")
+        with tempfile.TemporaryDirectory(prefix="asl-dino-") as tmp:
+            patched = Path(tmp) / source.name
+            patched.write_text(code)
+            subprocess.run([sys.executable, str(patched), *map(str, args)], check=True,
+                           cwd=source.parent)
+    else:
+        cmd = [sys.executable, str(source), *map(str, args)]
+        subprocess.run(cmd, check=True, cwd=source.parent)
     print(f"--- {step}: {time.time() - start:.1f} s", flush=True)
 
 

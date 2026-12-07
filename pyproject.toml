@@ -7,6 +7,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy",
     "opencv-python",
+    "pillow",
     "mediapipe",
     "pyyaml>=6.0.3",
     "pandas>=3.1.0",
