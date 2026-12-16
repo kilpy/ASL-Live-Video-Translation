@@ -200,6 +200,18 @@ DEEP reads cached SHuBERT features (one `(12 layers, frames, 768)` array per sen
 
 ## Results
 
+One command regenerates the final report's results tables (Sections 7 and 8) from a fresh clone. It
+reads the saved Sports validation predictions in `reports/final/`, so it needs no GPU, weights or
+dataset:
+
+```bash
+uv run python -m asl_translate.final_table
+```
+
+It writes `reports/final/results.md`. See the module's docstring for rebuilding the predictions and
+BLEURT scores. The report is in `deliverables/final_report/`; the model card, release plan,
+monitoring plan and threat model are in `deliverables/`.
+
 All scores are validation BLEU (lowercased, tokenized text). DEEP decodes with beam search (width 4)
 and blocks repeated 10-byte sequences; the checkpoint with the best validation BLEU is kept.
 
@@ -220,7 +232,7 @@ all-How2Sign DEEP model reached similar scores (seed 2: 13.62); see `results.jso
 | Setting | BLEU (mean ± SD) |
 |---|---|
 | All-How2Sign model, no Sports training (zero-shot) | 10.02 ± 0.55 |
-| Fine-tuned on Sports, all weights (lr 2e-5, 16 epochs) | **10.58 ± 0.43** |
+| Fine-tuned on Sports, all weights (lr 2e-5, 16 epochs) | **10.58 ± 0.44** |
 | Fine-tuned on Sports, LoRA rank 16 on q/k/v/o (lr 1e-4, 16 epochs) | 10.45 ± 0.37 |
 
 Fine-tuning improved every seed over its own zero-shot score, by about half a point; full

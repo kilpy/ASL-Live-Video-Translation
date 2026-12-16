@@ -1,0 +1,161 @@
+\section{Deployment and operations (Weeks 10, 11, and 12)}\label{sec:ops}
+
+\para{Release plan} (\code{RELEASE\_PLAN.md}). \emph{Stage 0, research:} the team and originator, on held-out clips; this is the current stage. \emph{Stage 1, supervised pilot:} consenting signers from Northeastern's ASL community with an interpreter present. \emph{Stage 2, beta:} opt-in users, not before captions are reliably understandable (about 30 BLEU by Google Cloud's rough guide, 2026). \emph{Promotion gate:} confident-error rate at most 10\% on at least 100 shown captions; BLEURT at least 0.35 and clearly above the constant-sentence floor; and every signer group with $n\geq30$ at 75\% or more of the pooled BLEU, the fairness rule in our governance plan. The current model fails the first and third, so it stays at Stage 0.
+
+\para{Rollback.} We revert to the previous checkpoint and check one known input against its logged output. No log survives from the Week 10 discussion, so we rehearsed it on December 14. The known clip (\code{0oGfy530AuI\_1-1}) gave ``and again the same thing happens'' at confidence 0.42. The candidate release changed the caption; a wrong-format checkpoint was refused at load; and after rollback the same caption and confidence returned in 16.9 seconds, start-up included. This covers the pose models only, not the deep model.
+
+\para{Monitoring} (\code{MONITORING.md}). The plan has three checks: the share of frames with a hand detected, caption health (length, repeats, share of distinct captions), and mean confidence. The drift signal (Gama et al., 2014) is a cumulative-sum test on hand detection and confidence against their validation values (98.4\% of frames, and 0.651 for the deep model). A sustained shift triggers a review. Retraining is triggered when a review on newly labeled, consented clips finds a signer group below 75\% of the pooled BLEU, or when detection drift persists after the camera and lighting are ruled out. The per-signer trigger would already fire on our own validation data (Section~\ref{sec:groups}). The checks are designed and their reference values computed, but they do not run in the app.
+
+\para{Feedback loop.} The system learns nothing from users, so it cannot create a training loop. It can create a \emph{behavioral} one: signers may learn to sign the way the model handles best (slower, in English word order, without fingerspelling), which would hide its failures. Monitoring would show this as rising confidence with no model change, which the plan sends to review rather than counting as improvement.
+
+\para{Threat model} (\code{THREAT\_MODEL.md}). Using Papernot et al.\ (2018), we consider two threats most likely. (1) \emph{Integrity at inference time:} input that is not signing (a bystander, idle hands, bad light, a frozen camera) still yields a fluent caption. (2) \emph{Confidentiality and privacy:} if weights were released, membership inference could reveal whose signing was in the training data. The defense we tested is the app's no-hands guard, on three validation clips with the baseline. It refused 3 of 3 clips with the hands out of frame, but only 1 of 3 at 5\% brightness and 0 of 3 frozen on a single frame. Two of the frozen clips scored \emph{higher} confidence than the real signing (0.60 against 0.36, and 0.58 against 0.42), so a confidence threshold alone would not stop this threat.
+
+\para{Week 13 demo.} The operational piece we prepared was this fallback path: hand-tracking status, the minimum clip length, confidence beside each output, and the checkpoint guard, all in \code{asl\_translate.demo}.
+
+\section{Ethics and impact assessment, checkpoint 3 (Weeks 1, 3, 4, and 9)}\label{sec:ethics}
+
+\para{Checkpoint 1 (proposal).} We named Deaf and hard-of-hearing signers as the group most exposed to harm, since a mistranslation misrepresents them, and noted the risk of racial and gender bias in a small studio dataset. We treated video of signers as biometric, planned to process live frames without storing them, and proposed word-level confidence to explain outputs.
+
+\para{Checkpoint 2 (Week 9).} Model card v0 described the baseline and limited its use to the reduced vocabulary. It recorded that lighting, camera quality, and skin tone could not be measured in How2Sign, so bias by skin tone was likely but untested. It had no results by group yet.
+
+\para{1. Who could be harmed or excluded, and how would you know?} Signers unlike the 11 in How2Sign: darker-skinned signers, users of Black ASL or regional variants, casual signers, and anyone on an ordinary webcam (Section~\ref{sec:data}). We cannot measure these groups. Even among known signers the deep model ranges from 4.36 to 21.05 BLEU (Section~\ref{sec:groups}). We would know through per-signer evaluation on new, consented recordings and through Deaf reviewers. We contacted Northeastern's ASL community but collected neither.
+
+\para{2. What happens when the system is wrong, and who bears the cost?} The reader sees a fluent caption that means something else, and the signer bears most of the cost: they are misquoted and must notice, sign again, or type. If every caption is shown, about 78\% are wrong by our criterion. Confidence is too high to warn either person: even the most confident captions were wrong 3 times in 11. Interpreters bear a cost too if institutions treat the app as a substitute.
+
+\para{3. What assumptions does the system rely on, and where do they break down?} It assumes studio framing and light, one sentence per clip, English-influenced signing, the Sports and Fitness domain, and the same preprocessing as in training. The last already breaks: the same clips processed on a Mac and on the cluster gave features with per-clip correlations from 0.5 to 0.99. Our frozen-frame test shows that the system also assumes, without checking, that someone is signing.
+
+\para{Fairness checklist.} We have no completed Week 3 checklist (Madaio et al., 2020) on file, so we do not claim that it changed specific items.
+
+\para{Change from checkpoint 1 to 3.} Our concerns began as data diversity and privacy in principle. They are now measured: about four in five captions are wrong while sounding fluent, BLEU differs up to fivefold between signers, and confidence is three times too high. The cause was the evaluation in Sections~\ref{sec:results} and~\ref{sec:groups}. It led us to keep the system at Stage 0 and to state that it must not replace an interpreter.
+
+\begin{table}[ht]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\toprule
+\textbf{Scoping condition} & \textbf{How it was kept} & \textbf{Evidence}\\
+\midrule
+Constrained vocabulary in one setting; sentence-level claims & Evaluation, fine-tuning, and demo clips are Sports and Fitness sentences. Pretraining on all of How2Sign broadens what the model saw, not what we claim. & \code{reports/final/groups.csv} lists all 315 evaluation sentences; \code{reports/sports\_runs.csv}\\\addlinespace[2pt]
+Second option only, not a replacement for interpreters & Not released; Sections~\ref{sec:ops} and~\ref{sec:limits} rule it out. & Stage 0 in \code{RELEASE\_PLAN.md}\\\addlinespace[2pt]
+People recorded must know it; no user data kept & No recordings for training. The app holds recordings in memory and deletes the deep model's temporary files. The webcam session we logged was a team member signing. & \code{demo\_inference.py} (temporary directory); \code{data/manifest.json} lists only How2Sign-derived files\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Limitations, future work, and conclusion}\label{sec:limits}
+
+\para{What the system cannot do.} It cannot reliably translate ASL into English: at about 10 BLEU on Sports and Fitness, captions often keep a sentence's shape and miss its content. It translates one recorded sentence at a time, 22 to 30 seconds after signing ends. It has not been evaluated on signers outside How2Sign, on webcam video, or on fingerspelled names, and it cannot tell signing from a still image.
+
+\para{Where it should not be used.} Anywhere a wrong caption has consequences (medical, legal, employment, or emergency settings); in place of an interpreter; or with signers who have not agreed to be recorded.
+
+\para{With more time.} We would (1) score the fine-tuned model with BLEURT and then use the test split once; (2) collect consented recordings for the signer groups where the model is weakest, and from darker-skinned and Black ASL signers, whom our data cannot measure; (3) train on more signing data, such as YouTube-ASL (Uthus et al., 2023) or OpenASL (Shi et al., 2022); (4) add a motion check, a withholding threshold, and typed fallback to the app; and (5) review captions with Deaf signers.
+
+\para{Technical debt.} The largest remaining debt is a \emph{pipeline jungle} (Sculley et al., 2015): two Python environments, cached intermediate features, and preprocessing that already differs between a laptop and the cluster. It has cost us twice. BLEURT would not run beside ByT5. And a later change to how the pose encoder handles padding, harmless on its own, cut our saved baseline's score from 2.00 to 1.26 BLEU until we restored the original behavior for this report. Each new data source or device would add another path.
+
+\para{Conclusion.} We set out to translate ASL into English captions for non-signers in one scoped setting, using How2Sign. A pretrained pipeline of frozen SHuBERT features and a fine-tuned ByT5 decoder reached $10.58\pm0.44$ BLEU on Sports and Fitness over three seeds, against $2.00\pm0.36$ for a pose-based baseline that does no better than repeating one fixed sentence. The gain came with pretraining and far more training data, and we did not separate the two. No model met the targets we set in Week 7: the deep model passes on meaning (BLEURT) but not on confident errors, and it serves some signers far better than others. The system is therefore a research prototype. It shows that sentence-level translation from video is learnable at this scale, and that neither a fluent caption nor a confidence score is yet a reason to trust it.
+
+\section*{References}
+\begingroup\footnotesize\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}\everypar{\hangindent=1.2em\hangafter=1}\sloppy
+Amershi, S., Weld, D., Vorvoreanu, M., Fourney, A., Nushi, B., Collisson, P., Suh, J., Iqbal, S., Bennett, P. N., Inkpen, K., Teevan, J., Kikin-Gil, R., \& Horvitz, E. (2019). Guidelines for human-AI interaction. \emph{CHI 2019}, Paper 3, 1--13. \url{https://doi.org/10.1145/3290605.3300233}
+
+Barocas, S., Guo, A., Kamar, E., Krones, J., Morris, M. R., Wortman Vaughan, J., Wadsworth, W. D., \& Wallach, H. (2021). Designing disaggregated evaluations of AI systems: Choices, considerations, and tradeoffs. \emph{AIES 2021}, 368--378. \url{https://doi.org/10.1145/3461702.3462610}
+
+Doan, T. N. (2026). Toward real-time sentence-level sign language translation. arXiv:2607.09611. \url{https://arxiv.org/abs/2607.09611}
+
+Duarte, A., Palaskar, S., Ventura, L., Ghadiyaram, D., DeHaan, K., Metze, F., Torres, J., \& Gir\'o-i-Nieto, X. (2021). How2Sign: A large-scale multimodal dataset for continuous American Sign Language. \emph{CVPR 2021}, 2735--2744. \url{https://arxiv.org/abs/2008.08143}
+
+Gama, J., \v{Z}liobait\.e, I., Bifet, A., Pechenizkiy, M., \& Bouchachia, A. (2014). A survey on concept drift adaptation. \emph{ACM Computing Surveys}, 46(4), 44. \url{https://doi.org/10.1145/2523813}
+
+Gebru, T., Morgenstern, J., Vecchione, B., Wortman Vaughan, J., Wallach, H., Daum\'e III, H., \& Crawford, K. (2021). Datasheets for datasets. \emph{Communications of the ACM}, 64(12), 86--92. \url{https://doi.org/10.1145/3458723}
+
+Google Cloud (2026). The BLEU translation quality metric. \url{https://docs.cloud.google.com/translate/docs/bleu-scores}
+
+Gueuwou, S., Du, X., Shakhnarovich, G., Livescu, K., \& Liu, A. H. (2025). SHuBERT: Self-supervised sign language representation learning via multi-stream cluster prediction. \emph{ACL 2025}. \url{https://aclanthology.org/2025.acl-long.1397/}
+
+Hrastinski, I., \& Wilbur, R. B. (2016). Academic achievement of deaf and hard-of-hearing students in an ASL/English bilingual program. \emph{Journal of Deaf Studies and Deaf Education}, 21(2), 156--170. \url{https://doi.org/10.1093/deafed/env072}
+
+Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., \& Chen, W. (2022). LoRA: Low-rank adaptation of large language models. \emph{ICLR 2022}. \url{https://arxiv.org/abs/2106.09685}
+
+Lee, J. D., \& See, K. A. (2004). Trust in automation: Designing for appropriate reliance. \emph{Human Factors}, 46(1), 50--80. \url{https://pubmed.ncbi.nlm.nih.gov/15151155/}
+
+Li, D., Rodriguez, C., Yu, X., \& Li, H. (2020). Word-level deep sign language recognition from video: A new large-scale dataset and methods comparison. \emph{WACV 2020}, 1459--1469. \url{https://doi.org/10.1109/WACV45572.2020.9093512}
+
+Li, Z., Zhou, W., Zhao, W., Wu, K., Hu, H., \& Li, H. (2025). Uni-Sign: Toward unified sign language understanding at scale. \emph{ICLR 2025}. \url{https://arxiv.org/abs/2501.15187}
+
+Lugaresi, C., Tang, J., Nash, H., et al. (2019). MediaPipe: A framework for building perception pipelines. \url{https://arxiv.org/abs/1906.08172}
+
+Madaio, M. A., Stark, L., Wortman Vaughan, J., \& Wallach, H. (2020). Co-designing checklists to understand organizational challenges and opportunities around fairness in AI. \emph{CHI 2020}, 1--14. \url{https://doi.org/10.1145/3313831.3376445}
+
+Microsoft Research (2026). ASL STEM Wiki. \url{https://www.microsoft.com/en-us/research/project/asl-stem-wiki/} (accessed October 2026).
+
+Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D., \& Gebru, T. (2019). Model cards for model reporting. \emph{FAT* 2019}, 220--229. \url{https://doi.org/10.1145/3287560.3287596}
+
+Mitchell, R. E., \& Young, T. A. (2023). How many people use sign language? A national health survey-based estimate. \emph{Journal of Deaf Studies and Deaf Education}, 28(1), 1--6. \url{https://doi.org/10.1093/deafed/enac031}
+
+Oquab, M., Darcet, T., Moutakanni, T., et al. (2024). DINOv2: Learning robust visual features without supervision. \emph{Transactions on Machine Learning Research}. \url{https://arxiv.org/abs/2304.07193}
+
+Papernot, N., McDaniel, P., Sinha, A., \& Wellman, M. P. (2018). SoK: Security and privacy in machine learning. \emph{IEEE EuroS\&P 2018}, 399--414. \url{https://doi.org/10.1109/EuroSP.2018.00035}
+
+Papineni, K., Roukos, S., Ward, T., \& Zhu, W.-J. (2002). BLEU: A method for automatic evaluation of machine translation. \emph{ACL 2002}, 311--318. \url{https://doi.org/10.3115/1073083.1073135}
+
+Rust, P., Shi, B., Wang, S., Camg\"oz, N. C., \& Maillard, J. (2024). Towards privacy-aware sign language translation at scale. \emph{ACL 2024}, 8624--8641. \url{https://aclanthology.org/2024.acl-long.467/}
+
+Sculley, D., Holt, G., Golovin, D., Davydov, E., Phillips, T., Ebner, D., Chaudhary, V., Young, M., Crespo, J.-F., \& Dennison, D. (2015). Hidden technical debt in machine learning systems. \emph{NeurIPS 28}, 2503--2511. \url{https://papers.nips.cc/paper/5656-hidden-technical-debt-in-machine-learning-systems}
+
+Selbst, A. D., boyd, d., Friedler, S. A., Venkatasubramanian, S., \& Vertesi, J. (2019). Fairness and abstraction in sociotechnical systems. \emph{FAT* 2019}, 59--68. \url{https://doi.org/10.1145/3287560.3287598}
+
+Sellam, T., Das, D., \& Parikh, A. P. (2020). BLEURT: Learning robust metrics for text generation. \emph{ACL 2020}, 7881--7892. \url{https://doi.org/10.18653/v1/2020.acl-main.704}
+
+Shi, B., Brentari, D., Shakhnarovich, G., \& Livescu, K. (2022). Open-domain sign language translation learned from online video. \emph{EMNLP 2022}. \url{https://arxiv.org/abs/2205.12870}
+
+Tarr\'es, L., G\'allego, G. I., Duarte, A., Torres, J., \& Gir\'o-i-Nieto, X. (2023). Sign language translation from instructional videos. \emph{CVPR Workshops 2023}, 5625--5635. \url{https://arxiv.org/abs/2304.06371}
+
+Thomas, M., Fish, E., \& Bowden, R. (2025). SignBind-LLM: Multi-stage modality fusion for sign language translation. arXiv:2509.00030 (v4, 2026). \url{https://arxiv.org/abs/2509.00030}
+
+Traxler, C. B. (2000). The Stanford Achievement Test, 9th edition: National norming and performance standards for deaf and hard-of-hearing students. \emph{Journal of Deaf Studies and Deaf Education}, 5(4), 337--348. \url{https://doi.org/10.1093/deafed/5.4.337}
+
+Truong, K. N., Hayes, G. R., \& Abowd, G. D. (2006). Storyboarding: An empirical determination of best practices and effective guidelines. \emph{DIS 2006}, 12--21. \url{https://doi.org/10.1145/1142405.1142410}
+
+Uthus, D., Tanzer, G., \& Georg, M. (2023). YouTube-ASL: A large-scale, open-domain American Sign Language--English parallel corpus. \emph{NeurIPS 2023 Datasets and Benchmarks}. \url{https://arxiv.org/abs/2306.15162}
+
+Xue, L., Barua, A., Constant, N., Al-Rfou, R., Narang, S., Kale, M., Roberts, A., \& Raffel, C. (2022). ByT5: Towards a token-free future with pre-trained byte-to-byte models. \emph{TACL}, 10, 291--306. \url{https://doi.org/10.1162/tacl_a_00461}
+
+\endgroup
+
+\section*{Appendix A. Artifact index}
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xl@{}}
+\toprule
+\textbf{Artifact} & \textbf{Path at \code{final-report}} & \textbf{First produced}\\
+\midrule
+Datasheet & \code{deliverables/Project\_Proposal.pdf}, Appendix B & Week 4\\
+Governance plan & \code{deliverables/Project\_Proposal.pdf}, Appendix C & Week 4\\
+Stakeholder map & \code{deliverables/Project\_Proposal.pdf}, Appendix A & Week 3\\
+Specification & \code{deliverables/Development\_Contract.pdf}, Appendix A \todo{add this file to the repository before tagging} & Week 5\\
+Storyboards & \code{deliverables/Storyboard Presentation - Storyboards.pptx} & Weeks 5--6\\
+Experiment card & \code{deliverables/Architecture\_Seminar.pdf} & Week 7\\
+README & \code{README.md} & Week 8\\
+Environment file & \code{pyproject.toml}, \code{uv.lock}; \code{cluster/shubert/setup\_shubert\_env.sh} & Week 8\\
+Data manifest & \code{data/manifest.json}; revisions in \code{configs/config.yaml} & Week 8\\
+\code{MODEL\_CARD.md} & \code{deliverables/MODEL\_CARD.md} & Week 9\\
+\code{RELEASE\_PLAN.md} & \code{deliverables/RELEASE\_PLAN.md} & Week 10 (v0), file Week 14\\
+\code{MONITORING.md} & \code{deliverables/MONITORING.md} & Week 12 (discussed), file Week 14\\
+\code{THREAT\_MODEL.md} & \code{deliverables/THREAT\_MODEL.md} & Week 12 (discussed), file Week 14\\
+Results & \code{reports/final/results.md}, \code{reports/results.jsonl}, \code{reports/sports\_runs.csv}, \code{reports/research/final\_report.md} & Weeks 8--14\\
+\bottomrule
+\end{tabularx}}
+
+\section*{Appendix B. Contribution statement}
+
+These paragraphs follow the proposal's roles and the repository's commit history.
+
+\para{Brent Garey.} Data steward. Set up the repository, separated the classical and baseline models, and built the plug-in encoder and decoder design and the webcam demo with confidence and attention views. Ran the Sports baseline experiments across four pose estimators, the improved recipe and ablations, and the word-spotting study. Sections drafted: \todo{Brent to confirm}.
+
+\para{Paschal Corrigan.} Built the split, hashing, and training pipeline and logged the Week 8 baseline. Built the deep model: cluster preprocessing, the PyTorch port of SHuBERT, the fusion layer and ByT5 training, decoding, the full-data and Sports fine-tuning runs, and the evaluation scripts. Wrote model card v0. Sections drafted: \todo{Paschal to confirm}.
+
+\para{Ashley Wu.} Built the classical model (pose GRU encoder, GRU decoder with attention) and its integration into the training pipeline, documented and fixed the baseline code, and confirmed that it reproduces across platforms. Sections drafted: \todo{Ashley to confirm}.
+
+\para{Bhargav Singapuri.} Built feature extraction for the additional pose estimators, the Sports and Fitness dataset pipeline and its published release, and the desktop application with video input, camera selection, and pipeline review. Merged the team's branches into the final system and led contact with Northeastern's ASL community. Sections drafted: \todo{Bhargav to confirm}.
+
+\section*{Appendix C. Use of AI tools}
+
+\para{Claude and Claude Code (Anthropic)} were used to plan and write code (the data pipeline, demos, cluster job scripts, the SHuBERT port, training, decoding, and evaluation scripts), to run and interpret experiments, and to draft slides and earlier deliverables. For this report, Claude Code drafted and formatted sections from our documents and logs, wrote \code{final\_table.py}, and ran the BLEURT scoring, the rollback rehearsal, and the defense test on December 14. Model numbers come from our own runs, logged in \code{reports/}. \todo{Each member: add any other tool used, or delete this note}

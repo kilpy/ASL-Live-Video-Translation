@@ -1,79 +1,84 @@
-# Model Card: <project name>, <model name>
+# Model Card: Sign Language Translation Assistant, DEEP
 
 Sections follow Mitchell et al. (2019), *Model Cards for Model Reporting*, FAT* '19, Section 4. https://doi.org/10.1145/3287560.3287596
 
-Evaluation type: exploratory (Barocas et al., 2021). Every rate carries its count.
+Evaluation type: exploratory (Barocas et al., 2021). Every rate carries its count. All results below
+are printed by `uv run python -m asl_translate.final_table`.
 
 ## 1. Model details
 - Team: Brent Garey, Bhargav Singapuri, Ashley Wu, and Paschal Corrigan
-- Date: November 10, 2026
-- Version: v0 (Week 8 baseline)
-- Commit: 6f77f24
-- Model type: baseline: GRU Encoder, Transformer Decoder
-- Training algorithm, parameters, features: SGD with AdamW optimizer, and Cross Entropy Loss. Features have shape B batch, T frames, L tokens, F features per fram (49 points x 2 coords + 3 detection flags = 101)
-- License: Data License CC BY-NC 4.0
-- Questions to: Any questions can be added as issues on this github repository.
+- Date and version: December 14, 2026, v1 (final). v0 (November 10) described the Week 8 baseline.
+- Model type: frozen DINOv2 and SHuBERT features from face and hand crops and body pose, a trained
+  fusion layer (weighted sum of SHuBERT's 12 layers), and ByT5-small fine-tuned to write English.
+- Two checkpoints: **DEEP (general)**, trained on 29,297 How2Sign sentences, and **DEEP (sports)**,
+  the same model fine-tuned on 4,080 Sports and Fitness sentences.
+- Training: AdamW, batch 32, learning rate 1e-4 (2e-5 for fine-tuning), 30% decoder input dropout,
+  label smoothing 0.2, checkpoint chosen by validation BLEU. Beam search, width 4. Training commits
+  `83ff418`, `e7ab173` (general) and `1e35178` (sports), started with uncommitted changes.
+- License: How2Sign is CC BY-NC 4.0. Weights are shared within the team only.
+- Questions: open an issue on the repository.
 
 ## 2. Intended use
-- Primary intended uses: Translating Live ASL Speech to English
-- Primary intended users: ASL Speakers
-- Out-of-scope uses: Vocabulary that exists outside of our reduced ~1,000 word set
+- Primary use: research on translating one signed sentence at a time, sports and fitness instruction.
+- Primary users: the project team and its originator. The signer checks the caption; a non-signing
+  reader acts on it.
+- Out of scope: medical, legal, employment or emergency settings; use in place of an interpreter;
+  anyone who does not know they are recorded; general conversation; live continuous signing.
 
 ## 3. Factors
-- Relevant factors (foreseeable factors that affect performance, and how they were identified): The creator of the how2sign dataset acknowledge that there is an inherent bias in the data towards lighter skinned individuals. Relevant factors we will take into account are the skin tone and gender of the signer. 
-
-- Evaluation factors (factors reported below, and why; why they differ from the relevant factors): The how2sign dataset has a relatively even distribution based on gender (6 male and 5 female) so we can evaluate results on each of these subsets separately to determine bias.
-
-| Stakeholder | Type (group / instrumentation / environment) | Groups | How identified | n per group |
-|---|---|---|---|---|
-Signer | I | Poor Lighting/ Camera Quality| Visually, metadata| Not measurable yet|
-Signer | G | Minorities: Skin tone/ Gender | Visually, metadata | Currently unknown|
-Signer | E | Camera Quality | Blur Level | Currently unknown
+- Relevant: signer, skin tone, gender, ASL variety, lighting, camera, background, fingerspelling.
+- Evaluated: signer, and whether the sentence has a word outside the Sports training vocabulary (the
+  Storyboard B slice). How2Sign has no per-clip label for skin tone, gender or age, and we did not
+  infer them from video.
 
 ## 4. Metrics
-- Performance measure: BLEURT
-- Decision threshold: >= 0.35 on validation
-- Uncertainty: (e.g. 95% bootstrap interval, B = 2000, seed 0)
-
-- Performance measure: Confident Error Rate
-- Decision threshold: <= 10% on validation
-- Uncertainty: (e.g. 95% bootstrap interval, B = 2000, seed 0)
+- BLEU (lowercased, tokenized), used to choose checkpoints.
+- BLEURT-20-D3. Target: at least 0.35. One fixed sentence scores 0.351, so this target is too low.
+- Confident-error rate: share of shown captions with BLEURT below 0.5. Target: at most 10%.
+- Uncertainty: sample SD over 3 seeds; 95% bootstrap intervals over whole videos (B = 2000, seed 0).
 
 ## 5. Evaluation data
-- Dataset and split: How2Sign, predefined validation/test split (88:5:7), from hugging face mirror 
-- Source and version or hash: Manifest version: 1231830fc1e8d77555a245ca22353b144e168111
-- Preprocessing: We are preprocessing input data with three different pose estimators (MediaPipe, RTMW, DWPose).
-We are using 7 points from the upper body (nose, shoulders, elbows wrists) and 21 points from each hands. We are then using 3 boolean flags to detect if the media pipe features were detected from the (upper body, left, hand, right hand.)
+- How2Sign Sports and Fitness validation: 315 sentences, 30 source videos, 5 signers, all of whom
+  also appear in training. The test split has not been used for DEEP.
+- Processed data revision `cc13431f`; source videos `aipieces/How2Sign` at `1231830f`.
 
 ## 6. Training data
-- Dataset and split: How2Sign, predefined training split (88:5:7), from hugging face mirror 
-- Source and version or hash: Manifest version: 1231830fc1e8d77555a245ca22353b144e168111
-- Preprocessing: The preprocessing is the same as for described for the evaluation data.
+- How2Sign train split, 29,297 of 31,165 sentences with usable video, re-aligned captions.
 
 ## 7. Quantitative analyses
 
-(We do not have the data for this yet on our larger data set)
+| Model | Seeds | BLEU | BLEURT | Confident errors / shown (report half, n = 163 per seed) |
+|---|---|---|---|---|
+| DEEP (general) | 3 | 10.02 ± 0.55 | 0.433 ± 0.007 | 3/11 |
+| DEEP (sports) | 3 | 10.58 ± 0.44 | not scored | not scored |
+| Baseline | 3 | 2.00 ± 0.36 | 0.338 ± 0.008 | 0 shown |
+| One fixed sentence | – | 2.12 | 0.351 | 0 shown |
 
-### Unitary results
+DEEP (general) by group, mean of 3 seeds:
 
-| Factor | Group | Count | Value | 95% interval | Model version |
+| Group | n | BLEU | 95% interval | BLEURT | 95% interval |
 |---|---|---|---|---|---|
-| | | /n | | [ , ] | v0 |
+| Slice B: word unseen in Sports training | 143 | 8.42 | [5.61, 11.30] | 0.412 | [0.394, 0.431] |
+| All words seen | 172 | 11.58 | [8.44, 14.40] | 0.451 | [0.433, 0.473] |
+| Signer 1 (4 videos, too few to conclude) | 39 | 4.36 | [2.62, 5.27] | 0.395 | [0.355, 0.425] |
+| Signer 2 | 58 | 6.78 | [5.16, 8.50] | 0.436 | [0.414, 0.473] |
+| Signer 3 | 86 | 5.88 | [4.31, 7.37] | 0.398 | [0.376, 0.423] |
+| Signer 5 | 82 | 21.05 | [17.40, 23.77] | 0.490 | [0.466, 0.510] |
+| Signer 8 | 50 | 6.67 | [4.88, 8.99] | 0.427 | [0.412, 0.446] |
 
-### Intersectional results
-
-| Factors | Group | Count | Value | 95% interval | Model version |
-|---|---|---|---|---|---|
-| | | /n | | [ , ] | v0 |
+Main finding: quality depends strongly on the signer. Signer 5 scores three to five times the BLEU
+of the others. Intersections (signer by slice) are too small to report.
 
 ## 8. Ethical considerations
-- Data: The dataset includes little diversity in signer skin tone which is an acknowledged limitation.
-- Human life: The tool is meant to enable people, and early versions will have acknowledged performance limitations. Users should not rely on this tool in situations where completely accurate translation is essential.
-- Mitigations: We acknowledge that initial use should be scoped to within the defined ~1,000 word dataset. Additionally, we define that this is an exploratory project, not a production ready tool.
-- Risks and harms: The inherent bias in the dataset may lead the model to perform worse for signers with a darker skin tone.
-- Use cases: Testing signed translations within our english subset.
+- About 78% of captions are wrong by our criterion while reading fluently. The signer is misquoted
+  and bears most of the cost.
+- Confidence averages 0.65 with 22% correct. It ranks captions (Spearman 0.62 with sentence BLEU) but
+  must not be read as a probability.
+- Bias by skin tone, ASL variety and recording conditions is likely and unmeasured.
 
 ## 9. Caveats and recommendations
-- Factors not measurable yet: The videos in our dataset have a consistent format, which used the same camera and angle for each recording. Therefore, we can not yet measure factors of type E without collecting new data. Additionally, there were 6 male and 5 female signers recorded to build this dataset, so potential bias on skin tone is likely. The dataset should be extended to include a more diverse group of signers using different cameras in the future.
-- Groups too small to read: N/A
-- Cross-team review notes (Week 9): N/A
+- DEEP (sports) needs its validation predictions saved and scored before any release decision.
+- Features made on a Mac differ from the cluster's (per-clip correlation 0.5 to 0.99).
+- The app accepts input that is not signing; see `THREAT_MODEL.md`.
+- Next data to collect: consented recordings from new signers, especially darker-skinned signers and
+  users of Black ASL, on ordinary webcams.

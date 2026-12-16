@@ -1,0 +1,385 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,tabularx,longtable,array,enumitem,amsmath,amssymb,xcolor,titlesec,caption}
+\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\titlespacing*{\section}{0pt}{9pt plus 2pt}{4pt}
+\setlength{\parskip}{2pt plus 1pt}\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{9pt}\setlength{\floatsep}{8pt}\setlength{\intextsep}{8pt}
+\setlength{\LTpre}{2pt}\setlength{\LTpost}{4pt}
+\captionsetup{font=footnotesize,skip=4pt}
+\emergencystretch=2em
+\newcommand{\para}[1]{\textbf{#1}}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+% Screenshots: upload a_result.png, b_result.png and b_confidence.png into a folder named "figures".
+% Until then a labeled box is shown, so the document still compiles.
+\newcommand{\shot}[1]{\IfFileExists{figures/#1}{\includegraphics[width=\linewidth]{figures/#1}}{\fbox{\parbox[c][4cm][c]{0.95\linewidth}{\centering Upload figures/\detokenize{#1}}}}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\title{\vspace{-2em}Sign Language Translation Assistant:\\ASL-to-English Translation for a Sports and Fitness Setting\\[2pt]\large CS6170 Final Technical Report}
+\author{Ashley Wu, Brent Garey, Bhargav Singapuri, Paschal Corrigan\\[2pt]\small Repository: \url{https://github.com/kilpy/ASL-Live-Video-Translation}\quad Tag: \texttt{final-report}}
+\date{December 15, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent Many Deaf and hard-of-hearing people in the United States communicate in American Sign Language (ASL). Without an interpreter, talking with non-signers falls back on writing or on a relative who signs. We built a system that turns a video of one signed sentence into an English caption, for a non-signing reader who acts on it. Following our originator's scoping condition, it targets a Sports and Fitness setting and uses the How2Sign dataset (Duarte et al., 2021). On 315 validation sentences with three seeds, our deep model (frozen DINOv2 and SHuBERT features, fine-tuned ByT5) reached $\mathbf{10.58\pm0.44}$ \textbf{BLEU}, against $2.00\pm0.36$ for a pose-based baseline and 2.12 for repeating one fixed sentence. On the Storyboard B slice (143 sentences with a word outside the setting's training vocabulary), the deep model before Sports fine-tuning reached $8.42\pm0.51$ BLEU, against $1.93\pm0.33$ for the baseline. It passed our Week 7 target for BLEURT but not the one for confident errors: 3 of the 11 captions it was most sure of were wrong. Its quality also depends on who signs, from 4.4 to 21.1 BLEU across five signers. The system is a research prototype and should not replace an interpreter.
+\end{abstract}
+\clearpage
+\section{Problem, people, and why AI (Weeks 1, 3, and 4)}
+
+An estimated 2.8 percent of US adults use sign language (Mitchell and Young, 2023), and Deaf students' reading comprehension in English has long lagged well behind that of hearing peers: in national testing, roughly half read below a fourth-grade level on finishing high school (Traxler, 2000, as summarized by Hrastinski and Wilbur, 2016). Writing is therefore not an equal substitute for signing. When no interpreter is available, a Deaf signer who wants to talk with a non-signing coworker, relative, or clinic scheduler has to write, gesture, or rely on a family member. Our system takes a video of one signed sentence and produces an English caption. Following our originator's scoping condition, it targets a single setting: a signer giving sports and fitness instructions, such as a trainer explaining an exercise.
+
+\para{Who acts on the output.} The person who acts is the \emph{non-signing reader}, who reads the caption and responds. The \emph{signer} also acts: they see the same caption and can sign again before the reader relies on it.
+
+\para{Stakeholders.} Our map (Appendix A of the proposal) was drawn for general conversation; here we restate it for the Sports and Fitness setting. The \emph{direct} stakeholders are the Deaf, hard-of-hearing, or non-speaking signer (for example, the trainer) and the non-signing reader (a client, teammate, coworker, or relative). The \emph{indirect} stakeholders never touch the system but are affected by it: family members and friends who interpret today, freelance ASL interpreters whose work it could displace or whom institutions might stop calling, clinic schedulers if it drifts into settings we rule out, and bystanders caught on camera. Gatekeepers (ADA compliance reviewers, university technology approvers) and maintainers (our team and the authors of SHuBERT, DINOv2, and ByT5) complete the map.
+
+\para{The non-AI alternative.} In the proposal we argued against relying only on human interpreters: they are better at nuance, regional signs, and new vocabulary, but expensive and often unavailable, so an app could be a ``second option'' where no interpreter exists. With our final results (Section~\ref{sec:results}), that argument does \emph{not} yet hold in practice. At about 10 BLEU, captions often keep the shape of a sentence but get its content words wrong, so an interpreter, or simply typing the message, remains better.
+
+\para{Abstraction trap.} We watched for the \emph{ripple effect trap} (Selbst et al., 2019): a translation app changes the system around it, through how video of signers could be collected and reused, and through institutions treating the app as a substitute for interpreters. For the first, the app keeps recordings in memory only, trains on no user data, and runs local models with no third-party API. For the second, Sections~\ref{sec:ops} and~\ref{sec:limits} state that it must not replace an interpreter, and it has not been released beyond the team.
+
+\section{From proposal to final system (Weeks 4 to 13)}
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright}p{0.115\textwidth}>{\raggedright}p{0.20\textwidth}>{\raggedright}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.335\textwidth}@{}}
+\toprule
+ & \textbf{Week 4 proposal} & \textbf{Final system} & \textbf{What changed and why (week)}\\
+\midrule
+\endhead
+Problem statement & Real-time ASL-to-English captions for general conversation & One recorded sentence $\rightarrow$ one English caption, in a Sports and Fitness setting & Narrowed to one setting to meet the originator's scoping condition (Weeks 6--7, finalized Week 11)\\\addlinespace[2pt]
+Primary user & Audience of the signer & Non-signing reader; the signer sees the caption and can sign again & Signer's view added after the Interaction Walkthrough (Week 6)\\\addlinespace[2pt]
+Dataset and version & How2Sign, 10\% random subset per split & How2Sign with re-aligned captions: 29,297 train sentences, then Sports and Fitness (4,080 / 315 / 366); revisions pinned in Section~\ref{sec:data} & Random subset $\rightarrow$ 1,000-word vocabulary (Week 7, originator feedback) $\rightarrow$ Sports and Fitness (Week 11); full train split added because the deep model overfit on 1,994 sentences (Week 12)\\\addlinespace[2pt]
+AI features & Translation plus a GRU sentence-boundary classifier & Translation only; the signer presses start and stop & Boundary classifier not built: translation quality was the bottleneck (Week 11)\\\addlinespace[2pt]
+Performance metric & BLEU, BLEURT, gloss error rate & BLEU for model selection; BLEURT and confident-error rate reported & Gloss error rate dropped: the data has no glosses (Week 6). BLEURT would not load in our training environment, so BLEU was used from Week 11; BLEURT was computed in Week 14, after all training\\\addlinespace[2pt]
+Decision rule & None stated & Week 7 rule, applied in Section~\ref{sec:results}; highest validation BLEU used at the demo & BLEURT rule written in Week 7; BLEU rule stated in Week 13, after results were seen\\\addlinespace[2pt]
+Final model & SHuBERT + fusion layer + ByT5 & Same, with ByT5-small, trained on all of How2Sign, then fine-tuned on Sports & Architecture unchanged; training data and recipe changed (Weeks 12--13)\\\addlinespace[2pt]
+Scoping conditions & Second option only; people must know they are recorded & Constrained vocabulary in one setting; sentence-level claims only, plus the two from the proposal & Setting condition added by the originator (Weeks 5--7); evidence in Section~\ref{sec:ethics}\\
+\bottomrule
+\end{longtable}}
+
+\para{Scope and data.} The change that shaped the project most was the scoping condition: a constrained vocabulary in one setting rather than general-purpose translation. We first filtered How2Sign to a 1,000-word vocabulary (Week 7), then moved to the Sports and Fitness subset, which matches a concrete setting. A second change followed from results: trained on the 1,994-sentence vocabulary subset, the deep model reached only $1.56\pm0.21$ BLEU. Training on all usable How2Sign sentences first, then fine-tuning on Sports, raised it to about 10.6. Training on general data while evaluating only the scoped setting keeps the condition for what the system is used for and measured on.
+
+\para{Metric.} BLEURT, our planned primary metric, failed to load during training because its PyTorch port does not work with the Transformers version ByT5 training needs. We therefore selected models on BLEU. While writing this report we ran BLEURT in a separate environment with an older Transformers release, on the predictions we had saved. This let us apply the Week 7 rule after all (Section~\ref{sec:results}).
+
+\para{Live system.} The proposal promised live captioning. The final desktop app records from a webcam or opens a video, then translates after the signer presses stop. The deep model needs 22 to 30 seconds per clip on a laptop, most of it feature extraction, so it is not real-time.
+
+\section{Related work and baseline (Weeks 4, 7, and 8)}
+
+Sign language translation can be studied by fixing either the architecture or the dataset; we fixed the dataset and compared architectures. We chose How2Sign (Duarte et al., 2021) over WLASL (Li et al., 2020) and the ASL STEM Wiki (Microsoft Research, 2026) because it provides continuous signing with sentence-aligned English, so we could translate sentences rather than recognize isolated signs.
+
+Tarr\'es et al.\ (2023) give the first open reference implementation on How2Sign, a Transformer over I3D video features at 8.03 BLEU; it is our main point of comparison for a model trained on How2Sign alone. Uthus et al.\ (2023) introduce YouTube-ASL and show that a cheap MediaPipe pose front end (Lugaresi et al., 2019) feeding a pretrained T5 reaches 12.39 BLEU on How2Sign after pretraining on far more data; it contributes the pose-based design of our baseline and classical models. Rust et al.\ (2024) reach 15.5 BLEU with self-supervised video pretraining. Gueuwou et al.\ (2025) introduce SHuBERT, a self-supervised encoder over face, hand, and body streams built on DINOv2 features (Oquab et al., 2024) and decoded by ByT5 (Xue et al., 2022); it contributes our deep model's encoder, preprocessing, and recipe. It reports 16.2 BLEU for its full system, and its ablation with SHuBERT frozen and a weighted sum of its layers, the setup closest to ours, reports 7.1 BLEU (their Table 6). Doan (2026) combines frozen SHuBERT with ByT5 fine-tuned by QLoRA in a client and server design with 1.35\,s mean latency; it contributed our latency reference and the idea of LoRA fine-tuning (Hu et al., 2022). Since the proposal we also found Uni-Sign (Li et al., 2025), at 14.9 BLEU, and SignBind-LLM (Thomas et al., 2025), at 23.1 BLEU. Both set reference ceilings with much larger models or pretraining. These are test-set scores on all of How2Sign, so they are context for our Sports validation scores, not a direct comparison.
+
+\para{Baseline.} The proposal named Tarr\'es et al.\ as the baseline. At the Week 7 seminar the originator suggested a simpler one we could train ourselves, so our baseline became a pose GRU encoder with a Transformer decoder, trained from scratch on MediaPipe landmarks (7 upper-body points and 21 per hand, $x$ and $y$, plus 3 detection flags: 101 values per frame). It is a fair comparison because it uses the same splits, sentences, and BLEU normalization as the other models, and no external pretraining, so it shows what the data alone supports. It was first logged in Week 8 at commit \code{ad04be0} (1.29 BLEU on the 1,000-word validation set). The Sports runs reported here were logged in Week 11 from commit \code{41db85a}.
+
+\section{Data (Weeks 4 and 8)}\label{sec:data}
+
+\para{Source and license.} How2Sign (Duarte et al., 2021) is about 80 hours of green-screen video of 11 signers translating instructional How2 videos into ASL. We use the frontal view and the manually re-aligned English captions: 35,263 sentences in our copy. It is licensed CC BY-NC 4.0 (non-commercial research). We read videos from a pinned Hugging Face mirror because the official links were blocked by download quotas.
+
+\para{Label.} Each clip's label is the English sentence it was signed from. The How2Sign team decided what a label means: signers watched an English video with subtitles and signed it as it played, and the captions were later re-aligned. The ``correct'' translation is therefore the English source, not a free translation by a Deaf annotator, and a valid but differently worded caption scores low.
+
+\para{Splits and sizes.} We keep How2Sign's official splits, divided by source video. Signers are shared across splits, an acknowledged source of leakage. Training used 29,297 of 31,165 train sentences; the rest come from videos missing in the mirror or have timestamps past the video's end. The Sports and Fitness subset (topic tables from How2Sign, at least 10 words and 50 source frames) has 4,080 train, 315 validation, and 366 test sentences. No Sports validation clip is in the training set, and none of its sentences repeats a training sentence word for word. Deep-model clips are resampled to 15 frames per second; the pose features for Sports keep every other source frame.
+
+\para{Data version.} Source: \code{aipieces/How2Sign} at revision \code{1231830f}. Processed data: {\small\path{ASL-Live-Video-Translation/how2sign-realigned-mediapipe}} at revision \code{cc13431f}. Both are pinned in \code{configs/config.yaml}. SHA-256 hashes for every file are in \code{data/manifest.json} (itself \code{73dcd3c3}) and are checked before training.
+
+\para{Datasheet summary} (Gebru et al., 2021; full version in Appendix~A). How2Sign was created by BSC, UPC, CMU, and Gallaudet to fill the gap in large, annotated continuous ASL datasets. Five signers identified as hearing, four as Deaf, and two as hard of hearing. They consented to public research use under procedures approved by CMU's review board; their pay, and any way to withdraw consent later, are not described. Known noise includes imperfect alignment and paraphrase from signing in real time.
+
+\para{What the data leaves out.} Of our stakeholders, the non-signing reader is absent, so nothing measures whether a caption is understood. Also absent are bystanders and signers unlike these 11. The authors state that the data lacks diversity in race, skin tone, background, lighting, and camera quality. Regional and Black ASL variants, casual signing, webcam conditions, and natural conversation are missing or rare. The Section~\ref{sec:results} results therefore describe studio signing of English instructional scripts by signers the model has already seen, and should be expected to fall for anyone else.
+
+\para{Governance plan, as it stands.} \emph{Purpose:} train and evaluate a research translation model. We rule out identifying, tracking, or profiling signers; translating anyone who does not know they are recorded; and medical or legal use. \emph{Responsible:} Brent Garey is data steward, accountable for license compliance, and decides and logs access, which is limited to team members and the instructor. \emph{Storage:} source video and features sit on the university cluster and team machines; the app stores no user video or captions. \emph{Retention:} raw and derived data are deleted at the end of the semester; code is archived. \emph{Weights:} shared inside the team only. Our NDA would allow publishing them; we have not, and the privacy threat in Section~\ref{sec:ops} is a reason not to.
+
+\section{System and interaction design (Weeks 2, 5, 6, and 7)}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=5mm and 5mm, font=\scriptsize,
+ box/.style={draw=black!60, rounded corners=2pt, align=center, text width=20.5mm, minimum height=11.5mm, inner sep=2pt},
+ fr/.style={box, fill=black!10}, ft/.style={box, fill=blue!12}, tr/.style={box, fill=orange!22}, us/.style={box, fill=green!14}, pe/.style={box},
+ >={Stealth[length=2mm]}]
+\node[pe] (a) {\textbf{Signer}\\records a sentence or opens a video};
+\node[fr, right=of a] (b) {\textbf{YOLO, MediaPipe}\\signer crop, landmarks};
+\node[us, right=of b] (c) {\textbf{Preprocessing}\\face and hand crops, pose};
+\node[fr, right=of c] (d) {\textbf{DINOv2}\\crop features};
+\node[fr, right=of d] (e) {\textbf{SHuBERT}\\12 layers of frame features};
+\node[tr, below=7mm of e] (f) {\textbf{Fusion layer}\\weighted sum, projection};
+\node[ft, left=of f] (g) {\textbf{ByT5-small}\\beam 4, blocks repeats};
+\node[us, left=of g] (h) {\textbf{Caption}\\shown as ``experimental''};
+\node[pe, left=of h] (i) {\textbf{Signer checks}\\keeps it or signs again};
+\node[pe, left=of i] (j) {\textbf{Reader acts}\\replies, or asks to repeat};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g,g/h,h/i,i/j} \draw[->] (\x) -- (\y);
+\draw[->, dashed] (i.north) -- ++(0,2.6mm) -| (a.south);
+\end{tikzpicture}
+\caption{The deep (final) system, from the first input to the reader's action. Gray: pretrained and frozen. Blue: pretrained, fine-tuned by us. Orange: trained by us. Green: built by us. White: a person.}
+\end{figure}
+
+\para{AI feature: translation.} \emph{Input:} a video of one signed sentence, 0.5 to 30 seconds long. \emph{Output:} one English caption. The model also produces a confidence, the exponential of the mean log-probability of the generated tokens. \emph{Who acts:} the signer, who can sign again, then the reader, who responds.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.485\textwidth}\shot{a_result.png}\\[1pt]
+\scriptsize\textbf{A. Nearly right} (deep, before Sports fine-tuning). Signed: ``Right now, we're going to get into a more complicated exercise.'' \textbf{G1}: the model choice and status line say what is running. \textbf{G2}: ``output is experimental.''\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}\shot{b_result.png}\\[1pt]
+\scriptsize\textbf{B1. Wrong} (deep, Sports fine-tuned). Signed: ``I've got my feet about shoulder width apart, pretty much have to, to do a descent squat.'' \textbf{G9}: \emph{Start recording} is ready again, so the signer can re-sign.\end{minipage}\\[4pt]
+\begin{minipage}[c]{0.485\textwidth}\shot{b_confidence.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.485\textwidth}\scriptsize\textbf{B2. Doubt shown} (webcam demo, baseline model, same clip as B1). \textbf{G2, G10}: overall confidence, 45\%. \textbf{G11}: per-word probabilities and alternatives show which words were guesses, and the skeleton shows what the model saw.\end{minipage}
+\caption{Storyboards A and B in the built system, on held-out Sports validation clips. A and B1 are frames from our December 7 demo recordings of the desktop app, made just before its last commit, which added a \emph{Choose video} button and changed nothing else on screen; B2 is \code{asl\_translate.demo} run for this report. Signers' faces are blurred by us.}\label{fig:story}
+\end{figure}
+
+\para{Storyboards in the built system} (Truong et al., 2006; Figure~\ref{fig:story}). In \emph{Storyboard A} the caption reads ``Now we're going to look at the more defensive exercise.'' The message survives, with one wrong adjective, and the reader can follow along. It was the best of our three demo clips, which is itself a finding. In \emph{Storyboard B} the caption reads ``If your shoulders are straight up and the shoulder are almost a lot of things you can do, is a requirement.'' The signer recovers by recording again, or by typing outside the app. The desktop app expresses doubt only through the ``experimental'' label; the webcam demo, which runs the baseline models, shows confidence and an explanation (Amershi et al., 2019: G2, G10, G11). The app also refuses some bad input: ``Recording too short'' and ``No hands detected.''
+
+\para{Where trust can go wrong} (Lee and See, 2004). The caption itself is the point of over-trust: it is fluent even when wrong, and the reader cannot check it. Confidence helps only partly. It does rank captions (rank correlation with sentence-level BLEU is $0.62\pm0.02$), but it is far too high in absolute terms: the deep model averages 0.65 confidence while only 22\% of its captions count as correct (expected calibration error 0.43). A reader who takes 65\% at face value would trust the app about three times too much. The desktop app shows no number, only the ``experimental'' label. That avoids the false promise but gives no warning about a specific caption, so the opposite error, distrusting a good one, is also possible.
+
+\para{What changed from the drawn storyboards.} The drawings showed words streaming in live, a color-coded confidence bar, speech held back below 75\%, automatic re-translation when the hands left the frame, and an in-app keyboard after two unsure tries. The built app captions one clip at a time and has none of these. We put the time into translation quality, which was far below what those features need to be useful. An in-app typed fallback and a withholding threshold are the first interface work left to do.
+
+\section{Experimental setup (Weeks 7 and 8)}
+
+\para{Planned experiment (Week 7 card).} Three architectures under the same splits, preprocessing, and metrics, with an equal tuning budget on validation and the test set used once: a \emph{baseline} (pose GRU encoder, Transformer decoder), a \emph{classical} model (pose GRU encoder, RNN decoder with attention), and a \emph{deep} model (frozen DINOv2 and SHuBERT, a trained fusion layer, fine-tuned ByT5). The metrics were BLEURT (Sellam et al., 2020) and the confident-error rate, the share of displayed captions that are wrong. We chose them because of the cost of error in Storyboard B: the reader cannot sign, so a fluent wrong caption shown with confidence is worse than a caption withheld. The Storyboard B slice is ``test sentences with words or finger spellings that do not exist in our restricted vocabulary.''
+
+\para{Decision rule, exactly as written in Week 7:}
+\begin{quote}``We will select the architecture with the highest BLEURT on the Storyboard B slice, among architectures that meet our targets. This incorporates our calibration into our decision rather than using the metric alone.''\end{quote}
+The targets were ``BLEURT $\geq$ 0.35 on test, confident-error rate $\leq$ 10\% on the How2Sign sentences with a constrained vocabulary.'' The fallback was: ``If no architectures meet the decision rule, we will higher the confidence threshold. All other sentences will signify to the user that the sentence was not understood, showing the output with the confidence score.''
+
+\para{As run.} We used seeds 0, 1, and 2 and evaluate on Sports validation ($n=315$) with lowercased, tokenized text. The slice is the 143 validation sentences containing a word outside the 4,809-word Sports training vocabulary. A caption counts as correct when its BLEURT is at least 0.5, a cutoff fixed in code on December 1 before the final deep runs. Calibration and the display threshold are fit on half of the validation videos and reported on the other half.
+
+The \emph{deep} model was trained on 29,297 How2Sign sentences (all ByT5 weights, batch 32, learning rate $10^{-4}$, 30\% decoder input dropout, label smoothing 0.2, up to 40 epochs), then fine-tuned on Sports (learning rate $2\times10^{-5}$, 16 epochs); a LoRA variant of rank 16 was compared. Decoding uses beam search of width 4 that blocks repeated 10-byte sequences. The \emph{baseline} was trained on the 4,080 Sports sentences only (AdamW, batch 32, learning rate $3\times10^{-4}$, dropout 0.1, label smoothing 0.1, up to 250 epochs, stopped after 40 epochs without improvement, greedy decoding). A stronger recipe adds pose augmentation, beam search, and a check against collapsed checkpoints. The \emph{classical} model shares the baseline's encoder and default settings, but its runs were not saved to our results log.
+
+The deep model has never been scored on the test split. The pose baselines were scored on it once, on November 24 (1.46 BLEU for the original recipe, 1.83 for the stronger one, over four pose estimators). All selection used validation.
+
+\para{Compute.} Deep: one NVIDIA H200 per run on Northeastern's Explorer cluster, about 5.5 hours for each full-data run and 43 minutes for each fine-tuning run, 18.7 H200-hours for three seeds, plus feature extraction for 29,297 clips as cluster job arrays. Baseline: 5.6 minutes per run on one RTX 3080, 0.28 GPU-hours for three seeds.
+
+\para{Environment and data version.} The environment is \code{pyproject.toml} with \code{uv.lock}; SHuBERT's preprocessing environment is built by \code{cluster/shubert/setup\_shubert\_env.sh}. Data revisions are in \code{configs/config.yaml} and \code{data/manifest.json}. From a fresh clone, \code{uv run python -m asl\_translate.final\_table} regenerates the tables in Sections~\ref{sec:results} and~\ref{sec:groups} in under a minute, from saved predictions and without a GPU.
+
+\section{Results and model selection (Weeks 11 and 13)}\label{sec:results}
+
+\begin{table}[ht]
+\centering\scriptsize\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lccccccll@{}}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{BLEU}} & \multicolumn{2}{c}{\textbf{BLEURT}} & \textbf{Mean} & & \\
+\textbf{Model} & \textbf{Seeds} & All & Slice B & All & Slice B & \textbf{conf.} & \textbf{Cost} & \textbf{Status}\\
+\midrule
+One fixed sentence (no video) & -- & 2.12 & 1.97 & 0.351 & 0.329 & -- & none & Reference\\
+Classical (RNN decoder) & 3 & 0.87 & -- & -- & -- & 0.457 & not logged & Preliminary\\
+Baseline (Transformer decoder) & 3 & $2.00\pm0.36$ & $1.93\pm0.33$ & $0.338\pm0.008$ & $0.319\pm0.006$ & 0.274 & 0.28 GPU-h & Complete\\
+Baseline, stronger recipe & 3 & $2.28\pm0.55$ & $2.23\pm0.27$ & $0.341\pm0.006$ & $0.316\pm0.008$ & 0.327 & 0.29 GPU-h & Complete\\
+Deep, all of How2Sign & 3 & $10.02\pm0.55$ & $\mathbf{8.42\pm0.51}$ & $\mathbf{0.433\pm0.007}$ & $\mathbf{0.412\pm0.010}$ & 0.651 & 16.6 H200-h & Complete\\
+Deep + Sports fine-tuning & 3 & $\mathbf{10.58\pm0.44}$ & -- & -- & -- & 0.662 & 18.7 H200-h & Preliminary\\
+Deep + Sports LoRA & 3 & $10.45\pm0.37$ & -- & -- & -- & 0.656 & 18.6 H200-h & Preliminary\\
+\bottomrule
+\end{tabular}}
+\caption{Sports and Fitness validation, $n=315$; Storyboard B slice $n=143$. Mean $\pm$ sample SD over seeds. Cost is training for all seeds (GPU: RTX 3080). \emph{Preliminary}: predictions (or, for the classical model, the run log) are not in the repository, so the slice, BLEURT, and confident errors cannot be computed.}\label{tab:main}
+\end{table}
+
+\para{Reading the gaps against the spread.} The deep model leads the baseline by about 8 BLEU, more than ten times either model's seed-to-seed spread. Sports fine-tuning raised every seed over its own starting point, by 0.40 to 0.79 BLEU, but full fine-tuning and LoRA are within each other's spread (0.13 apart), so neither is better. The two pose baselines are within each other's spread, and neither is clearly above a system that ignores the video and repeats one training sentence (2.12 BLEU). The baseline had not learned to translate. The classical model's 0.87 BLEU is below that floor too, but we can give no spread for it.
+
+\para{What drove the deep model's result.} Training data mattered most: the same architecture trained on the 1,994-sentence vocabulary subset reached $1.56\pm0.21$ BLEU on that subset's 298 validation sentences, against $13.92\pm0.78$ (14.81, 13.33, 13.62) when trained on all of How2Sign. Beam search with repeat blocking raised the small-subset checkpoints from 0.34 to 1.56 without retraining. Decoder input dropout was essential: without it, the full-data model stayed below 2 BLEU. BLEU stayed flat for 15 to 20 epochs before rising, so early stopping with a 10-epoch patience cut seed 2 off at 1.67 BLEU. We reran that seed with enough patience to finish its 40 epochs, a change made after seeing the result.
+
+\para{Applying the Week 7 rule.} \emph{Targets.} On BLEURT the deep model passes (0.433 against 0.35), though on validation rather than test as the rule asked. On confident errors no model passes. The threshold that gave 10\% errors on one half of the validation videos let through only 11 of 489 deep captions on the other half, over three seeds, and 3 of those 11 were wrong (27\%). For both pose models no threshold met the target, so nothing would be shown. \textbf{No architecture meets both targets, so the rule names no winner and its fallback applies:} raise the threshold and mark the rest ``not understood.'' For this model that would withhold about 98\% of captions.
+
+\emph{Ranking.} The other half of the rule, highest BLEURT on the Storyboard B slice, favors the deep model (0.412 against 0.319 for the next best), as does BLEU. \textbf{The deep model is therefore our final model, as the best available and not as one that met its targets.}
+
+\para{What changed, and when.} In Week 11 we used BLEU because BLEURT would not load. At the Week 13 demo we stated the rule as highest validation BLEU, after all results were seen. The BLEURT numbers above were computed in Week 14, also after results; the metric, the 0.5 cutoff, and the 10\% target were all fixed earlier. Both rules pick the same model. The exercise also exposed a flaw in our target: one fixed sentence scores 0.351 BLEURT, so it would have passed. The bar should have been set against that floor.
+
+\para{Caveats.} The deep model saw 29,297 training sentences and large pretraining, the baselines 4,080 sentences and none, so the comparison does not hold training data equal as the Week 7 card required. Validation scores are slightly optimistic because checkpoints were chosen on the same split.
+
+\para{Model in the final system.} The desktop app offers the baseline, the deep model, and the deep model after Sports fine-tuning (seed 0, 11.08 BLEU). Its demo recordings were made on December 7, between commits \code{6660619} and \code{cd3f89c}. At Week 11 only pose models had been trained, so the candidate then was the baseline; the deep model replaced it in Week 12.
+
+\section{Disaggregated evaluation and error analysis (Weeks 9 and 11)}\label{sec:groups}
+
+\para{Groups and why.} We report by \emph{signer}, because a model that works for some signers and not others excludes the rest, and by the Storyboard B slice. How2Sign does not label skin tone, gender, or age per clip, and we did not guess them from video. As Barocas et al.\ (2021) point out, such choices shape the result: these are signers the model has already seen in training, so the table says nothing about a new one. The model is the deep model before Sports fine-tuning, the version whose predictions we have.
+
+\begin{table}[ht]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrlrlr@{}}
+\toprule
+\textbf{Group} & \textbf{$n$} & \textbf{Videos} & \textbf{BLEU} & \textbf{95\% CI} & \textbf{BLEURT} & \textbf{95\% CI} & \textbf{Conf.}\\
+\midrule
+All & 315 & 30 & 10.02 & [7.63, 12.47] & 0.433 & [0.419, 0.450] & 0.651\\
+Slice B: a word unseen in Sports training & 143 & 27 & 8.42 & [5.61, 11.30] & 0.412 & [0.394, 0.431] & 0.648\\
+All words seen in Sports training & 172 & 29 & 11.58 & [8.44, 14.40] & 0.451 & [0.433, 0.473] & 0.653\\
+\midrule
+Signer 1$^\dagger$ & 39 & 4 & 4.36 & [2.62, 5.27] & 0.395 & [0.355, 0.425] & 0.609\\
+Signer 2 & 58 & 5 & 6.78 & [5.16, 8.50] & 0.436 & [0.414, 0.473] & 0.631\\
+Signer 3 & 86 & 10 & 5.88 & [4.31, 7.37] & 0.398 & [0.376, 0.423] & 0.636\\
+Signer 5 & 82 & 9 & 21.05 & [17.40, 23.77] & 0.490 & [0.466, 0.510] & 0.706\\
+Signer 8 & 50 & 6 & 6.67 & [4.88, 8.99] & 0.427 & [0.412, 0.446] & 0.639\\
+\bottomrule
+\end{tabular}
+\caption{Deep model by group, mean of 3 seeds. Intervals: 2,000 bootstrap resamples of whole videos, seed 0. $^\dagger$Only four videos: too few to support a conclusion. Some source videos were signed by two signers, so signer rows sum to more than 30. The other six How2Sign signers have no Sports validation sentences.}\label{tab:groups}
+\end{table}
+
+\para{Main finding.} \textbf{The deep model scores 21.05 BLEU for signer 5 ($n=82$) but only 4.36 to 6.78 for the other four signers ($n=39$ to 86), so its average of about 10 describes none of them.} The intervals for signer 5 and the rest do not overlap. By our governance rule (75\% of the pooled score, 7.5 BLEU), four of five signers fail. Training volume alone does not explain it: signer 8 has the most annotated How2Sign training sentences (14,660, against 12,146 for signer 5) and still scores 6.67. Signer and topic are tangled together here, so we cannot say which drives the gap. Slice B scores 3 BLEU below the rest, with overlapping intervals.
+
+\para{Failure cases} (deep model, seed 0; all from video \code{00dWJ4YRRSI}, signer 1, the weakest group).
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+\item \emph{Input:} clip \code{00dWJ4YRRSI\_2-1}. \emph{Correct:} ``This hook, basically is designed, to catch the fish in the corner of the mouth.'' \emph{Output:} ``In this case, you want to have a lot of drawing things that you're going to have to draw any of the collars in your nose'' (confidence 0.59). \emph{Slice:} not B. \emph{Suspected cause:} fishing is rare in training, so the model keeps the teaching tone and a nearby body part but loses the topic. \emph{Implication:} the reader gets a fluent caption about the wrong activity, which only the signer could catch.
+\item \emph{Input:} clip \code{00dWJ4YRRSI\_3-1}. \emph{Correct:} ``Now this type of hook, when you get a bite, you can't jerk the rod to set the hook.'' \emph{Output:} ``This type of heel is the heel of the heel, if you can't get a little bit higher than you cannot get it back and forth'' (0.62). \emph{Slice:} not B. \emph{Suspected cause:} the frame (``this type of\ldots you can't\ldots'') survives, and frequent words replace the content. \emph{Implication:} shared function words earn BLEU while the meaning is lost, so BLEU overstates usefulness.
+\item \emph{Input:} clip \code{00dWJ4YRRSI\_0\_1-1}, 58 words. \emph{Correct:} ``I hope this becomes very popular, here of late, is the circle hooks\ldots\ used by Japanese fishermen and longliners for years and years\ldots'' \emph{Output:} ``What the goal is going to become the business that you have to be able to get the only one that is used for a distance\ldots'' (0.55). \emph{Slice:} B (``Japanese,'' ``fishermen,'' ``longliners,'' ``recent,'' ``folks''). \emph{Suspected cause:} a long clip with several unseen words. \emph{Implication:} long signing should be split before translation, which the unbuilt boundary classifier would have done.
+\end{enumerate}
+
+\para{Model card.} \code{deliverables/MODEL\_CARD.md} (Mitchell et al., 2019) is updated to the deep model: version, intended and excluded uses, these groups and intervals, and the factors we could not measure.
+
+
+\section{Deployment and operations (Weeks 10, 11, and 12)}\label{sec:ops}
+
+\para{Release plan} (\code{RELEASE\_PLAN.md}). \emph{Stage 0, research:} the team and originator, on held-out clips; this is the current stage. \emph{Stage 1, supervised pilot:} consenting signers from Northeastern's ASL community with an interpreter present. \emph{Stage 2, beta:} opt-in users, not before captions are reliably understandable (about 30 BLEU by Google Cloud's rough guide, 2026). \emph{Promotion gate:} confident-error rate at most 10\% on at least 100 shown captions; BLEURT at least 0.35 and clearly above the constant-sentence floor; and every signer group with $n\geq30$ at 75\% or more of the pooled BLEU, the fairness rule in our governance plan. The current model fails the first and third, so it stays at Stage 0.
+
+\para{Rollback.} We revert to the previous checkpoint and check one known input against its logged output. No log survives from the Week 10 discussion, so we rehearsed it on December 14. The known clip (\code{0oGfy530AuI\_1-1}) gave ``and again the same thing happens'' at confidence 0.42. The candidate release changed the caption; a wrong-format checkpoint was refused at load; and after rollback the same caption and confidence returned in 16.9 seconds, start-up included. This covers the pose models only, not the deep model.
+
+\para{Monitoring} (\code{MONITORING.md}). The plan has three checks: the share of frames with a hand detected, caption health (length, repeats, share of distinct captions), and mean confidence. The drift signal (Gama et al., 2014) is a cumulative-sum test on hand detection and confidence against their validation values (98.4\% of frames, and 0.651 for the deep model). A sustained shift triggers a review. Retraining is triggered when a review on newly labeled, consented clips finds a signer group below 75\% of the pooled BLEU, or when detection drift persists after the camera and lighting are ruled out. The per-signer trigger would already fire on our own validation data (Section~\ref{sec:groups}). The checks are designed and their reference values computed, but they do not run in the app.
+
+\para{Feedback loop.} The system learns nothing from users, so it cannot create a training loop. It can create a \emph{behavioral} one: signers may learn to sign the way the model handles best (slower, in English word order, without fingerspelling), which would hide its failures. Monitoring would show this as rising confidence with no model change, which the plan sends to review rather than counting as improvement.
+
+\para{Threat model} (\code{THREAT\_MODEL.md}). Using Papernot et al.\ (2018), we consider two threats most likely. (1) \emph{Integrity at inference time:} input that is not signing (a bystander, idle hands, bad light, a frozen camera) still yields a fluent caption. (2) \emph{Confidentiality and privacy:} if weights were released, membership inference could reveal whose signing was in the training data. The defense we tested is the app's no-hands guard, on three validation clips with the baseline. It refused 3 of 3 clips with the hands out of frame, but only 1 of 3 at 5\% brightness and 0 of 3 frozen on a single frame. Two of the frozen clips scored \emph{higher} confidence than the real signing (0.60 against 0.36, and 0.58 against 0.42), so a confidence threshold alone would not stop this threat.
+
+\para{Week 13 demo.} The operational piece we prepared was this fallback path: hand-tracking status, the minimum clip length, confidence beside each output, and the checkpoint guard, all in \code{asl\_translate.demo}.
+
+\section{Ethics and impact assessment, checkpoint 3 (Weeks 1, 3, 4, and 9)}\label{sec:ethics}
+
+\para{Checkpoint 1 (proposal).} We named Deaf and hard-of-hearing signers as the group most exposed to harm, since a mistranslation misrepresents them, and noted the risk of racial and gender bias in a small studio dataset. We treated video of signers as biometric, planned to process live frames without storing them, and proposed word-level confidence to explain outputs.
+
+\para{Checkpoint 2 (Week 9).} Model card v0 described the baseline and limited its use to the reduced vocabulary. It recorded that lighting, camera quality, and skin tone could not be measured in How2Sign, so bias by skin tone was likely but untested. It had no results by group yet.
+
+\para{1. Who could be harmed or excluded, and how would you know?} Signers unlike the 11 in How2Sign: darker-skinned signers, users of Black ASL or regional variants, casual signers, and anyone on an ordinary webcam (Section~\ref{sec:data}). We cannot measure these groups. Even among known signers the deep model ranges from 4.36 to 21.05 BLEU (Section~\ref{sec:groups}). We would know through per-signer evaluation on new, consented recordings and through Deaf reviewers. We contacted Northeastern's ASL community but collected neither.
+
+\para{2. What happens when the system is wrong, and who bears the cost?} The reader sees a fluent caption that means something else, and the signer bears most of the cost: they are misquoted and must notice, sign again, or type. If every caption is shown, about 78\% are wrong by our criterion. Confidence is too high to warn either person: even the most confident captions were wrong 3 times in 11. Interpreters bear a cost too if institutions treat the app as a substitute.
+
+\para{3. What assumptions does the system rely on, and where do they break down?} It assumes studio framing and light, one sentence per clip, English-influenced signing, the Sports and Fitness domain, and the same preprocessing as in training. The last already breaks: the same clips processed on a Mac and on the cluster gave features with per-clip correlations from 0.5 to 0.99. Our frozen-frame test shows that the system also assumes, without checking, that someone is signing.
+
+\para{Fairness checklist.} We have no completed Week 3 checklist (Madaio et al., 2020) on file, so we do not claim that it changed specific items.
+
+\para{Change from checkpoint 1 to 3.} Our concerns began as data diversity and privacy in principle. They are now measured: about four in five captions are wrong while sounding fluent, BLEU differs up to fivefold between signers, and confidence is three times too high. The cause was the evaluation in Sections~\ref{sec:results} and~\ref{sec:groups}. It led us to keep the system at Stage 0 and to state that it must not replace an interpreter.
+
+\begin{table}[ht]
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\toprule
+\textbf{Scoping condition} & \textbf{How it was kept} & \textbf{Evidence}\\
+\midrule
+Constrained vocabulary in one setting; sentence-level claims & Evaluation, fine-tuning, and demo clips are Sports and Fitness sentences. Pretraining on all of How2Sign broadens what the model saw, not what we claim. & \code{reports/final/groups.csv} lists all 315 evaluation sentences; \code{reports/sports\_runs.csv}\\\addlinespace[2pt]
+Second option only, not a replacement for interpreters & Not released; Sections~\ref{sec:ops} and~\ref{sec:limits} rule it out. & Stage 0 in \code{RELEASE\_PLAN.md}\\\addlinespace[2pt]
+People recorded must know it; no user data kept & No recordings for training. The app holds recordings in memory and deletes the deep model's temporary files. The webcam session we logged was a team member signing. & \code{demo\_inference.py} (temporary directory); \code{data/manifest.json} lists only How2Sign-derived files\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Limitations, future work, and conclusion}\label{sec:limits}
+
+\para{What the system cannot do.} It cannot reliably translate ASL into English: at about 10 BLEU on Sports and Fitness, captions often keep a sentence's shape and miss its content. It translates one recorded sentence at a time, 22 to 30 seconds after signing ends. It has not been evaluated on signers outside How2Sign, on webcam video, or on fingerspelled names, and it cannot tell signing from a still image.
+
+\para{Where it should not be used.} Anywhere a wrong caption has consequences (medical, legal, employment, or emergency settings); in place of an interpreter; or with signers who have not agreed to be recorded.
+
+\para{With more time.} We would (1) score the fine-tuned model with BLEURT and then use the test split once; (2) collect consented recordings for the signer groups where the model is weakest, and from darker-skinned and Black ASL signers, whom our data cannot measure; (3) train on more signing data, such as YouTube-ASL (Uthus et al., 2023) or OpenASL (Shi et al., 2022); (4) add a motion check, a withholding threshold, and typed fallback to the app; and (5) review captions with Deaf signers.
+
+\para{Technical debt.} The largest remaining debt is a \emph{pipeline jungle} (Sculley et al., 2015): two Python environments, cached intermediate features, and preprocessing that already differs between a laptop and the cluster. It has cost us twice. BLEURT would not run beside ByT5. And a later change to how the pose encoder handles padding, harmless on its own, cut our saved baseline's score from 2.00 to 1.26 BLEU until we restored the original behavior for this report. Each new data source or device would add another path.
+
+\para{Conclusion.} We set out to translate ASL into English captions for non-signers in one scoped setting, using How2Sign. A pretrained pipeline of frozen SHuBERT features and a fine-tuned ByT5 decoder reached $10.58\pm0.44$ BLEU on Sports and Fitness over three seeds, against $2.00\pm0.36$ for a pose-based baseline that does no better than repeating one fixed sentence. The gain came with pretraining and far more training data, and we did not separate the two. No model met the targets we set in Week 7: the deep model passes on meaning (BLEURT) but not on confident errors, and it serves some signers far better than others. The system is therefore a research prototype. It shows that sentence-level translation from video is learnable at this scale, and that neither a fluent caption nor a confidence score is yet a reason to trust it.
+
+\section*{References}
+\begingroup\footnotesize\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}\everypar{\hangindent=1.2em\hangafter=1}\sloppy
+Amershi, S., Weld, D., Vorvoreanu, M., Fourney, A., Nushi, B., Collisson, P., Suh, J., Iqbal, S., Bennett, P. N., Inkpen, K., Teevan, J., Kikin-Gil, R., \& Horvitz, E. (2019). Guidelines for human-AI interaction. \emph{CHI 2019}, Paper 3, 1--13. \url{https://doi.org/10.1145/3290605.3300233}
+
+Barocas, S., Guo, A., Kamar, E., Krones, J., Morris, M. R., Wortman Vaughan, J., Wadsworth, W. D., \& Wallach, H. (2021). Designing disaggregated evaluations of AI systems: Choices, considerations, and tradeoffs. \emph{AIES 2021}, 368--378. \url{https://doi.org/10.1145/3461702.3462610}
+
+Doan, T. N. (2026). Toward real-time sentence-level sign language translation. arXiv:2607.09611. \url{https://arxiv.org/abs/2607.09611}
+
+Duarte, A., Palaskar, S., Ventura, L., Ghadiyaram, D., DeHaan, K., Metze, F., Torres, J., \& Gir\'o-i-Nieto, X. (2021). How2Sign: A large-scale multimodal dataset for continuous American Sign Language. \emph{CVPR 2021}, 2735--2744. \url{https://arxiv.org/abs/2008.08143}
+
+Gama, J., \v{Z}liobait\.e, I., Bifet, A., Pechenizkiy, M., \& Bouchachia, A. (2014). A survey on concept drift adaptation. \emph{ACM Computing Surveys}, 46(4), 44. \url{https://doi.org/10.1145/2523813}
+
+Gebru, T., Morgenstern, J., Vecchione, B., Wortman Vaughan, J., Wallach, H., Daum\'e III, H., \& Crawford, K. (2021). Datasheets for datasets. \emph{Communications of the ACM}, 64(12), 86--92. \url{https://doi.org/10.1145/3458723}
+
+Google Cloud (2026). The BLEU translation quality metric. \url{https://docs.cloud.google.com/translate/docs/bleu-scores}
+
+Gueuwou, S., Du, X., Shakhnarovich, G., Livescu, K., \& Liu, A. H. (2025). SHuBERT: Self-supervised sign language representation learning via multi-stream cluster prediction. \emph{ACL 2025}. \url{https://aclanthology.org/2025.acl-long.1397/}
+
+Hrastinski, I., \& Wilbur, R. B. (2016). Academic achievement of deaf and hard-of-hearing students in an ASL/English bilingual program. \emph{Journal of Deaf Studies and Deaf Education}, 21(2), 156--170. \url{https://doi.org/10.1093/deafed/env072}
+
+Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., \& Chen, W. (2022). LoRA: Low-rank adaptation of large language models. \emph{ICLR 2022}. \url{https://arxiv.org/abs/2106.09685}
+
+Lee, J. D., \& See, K. A. (2004). Trust in automation: Designing for appropriate reliance. \emph{Human Factors}, 46(1), 50--80. \url{https://pubmed.ncbi.nlm.nih.gov/15151155/}
+
+Li, D., Rodriguez, C., Yu, X., \& Li, H. (2020). Word-level deep sign language recognition from video: A new large-scale dataset and methods comparison. \emph{WACV 2020}, 1459--1469. \url{https://doi.org/10.1109/WACV45572.2020.9093512}
+
+Li, Z., Zhou, W., Zhao, W., Wu, K., Hu, H., \& Li, H. (2025). Uni-Sign: Toward unified sign language understanding at scale. \emph{ICLR 2025}. \url{https://arxiv.org/abs/2501.15187}
+
+Lugaresi, C., Tang, J., Nash, H., et al. (2019). MediaPipe: A framework for building perception pipelines. \url{https://arxiv.org/abs/1906.08172}
+
+Madaio, M. A., Stark, L., Wortman Vaughan, J., \& Wallach, H. (2020). Co-designing checklists to understand organizational challenges and opportunities around fairness in AI. \emph{CHI 2020}, 1--14. \url{https://doi.org/10.1145/3313831.3376445}
+
+Microsoft Research (2026). ASL STEM Wiki. \url{https://www.microsoft.com/en-us/research/project/asl-stem-wiki/} (accessed October 2026).
+
+Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D., \& Gebru, T. (2019). Model cards for model reporting. \emph{FAT* 2019}, 220--229. \url{https://doi.org/10.1145/3287560.3287596}
+
+Mitchell, R. E., \& Young, T. A. (2023). How many people use sign language? A national health survey-based estimate. \emph{Journal of Deaf Studies and Deaf Education}, 28(1), 1--6. \url{https://doi.org/10.1093/deafed/enac031}
+
+Oquab, M., Darcet, T., Moutakanni, T., et al. (2024). DINOv2: Learning robust visual features without supervision. \emph{Transactions on Machine Learning Research}. \url{https://arxiv.org/abs/2304.07193}
+
+Papernot, N., McDaniel, P., Sinha, A., \& Wellman, M. P. (2018). SoK: Security and privacy in machine learning. \emph{IEEE EuroS\&P 2018}, 399--414. \url{https://doi.org/10.1109/EuroSP.2018.00035}
+
+Papineni, K., Roukos, S., Ward, T., \& Zhu, W.-J. (2002). BLEU: A method for automatic evaluation of machine translation. \emph{ACL 2002}, 311--318. \url{https://doi.org/10.3115/1073083.1073135}
+
+Rust, P., Shi, B., Wang, S., Camg\"oz, N. C., \& Maillard, J. (2024). Towards privacy-aware sign language translation at scale. \emph{ACL 2024}, 8624--8641. \url{https://aclanthology.org/2024.acl-long.467/}
+
+Sculley, D., Holt, G., Golovin, D., Davydov, E., Phillips, T., Ebner, D., Chaudhary, V., Young, M., Crespo, J.-F., \& Dennison, D. (2015). Hidden technical debt in machine learning systems. \emph{NeurIPS 28}, 2503--2511. \url{https://papers.nips.cc/paper/5656-hidden-technical-debt-in-machine-learning-systems}
+
+Selbst, A. D., boyd, d., Friedler, S. A., Venkatasubramanian, S., \& Vertesi, J. (2019). Fairness and abstraction in sociotechnical systems. \emph{FAT* 2019}, 59--68. \url{https://doi.org/10.1145/3287560.3287598}
+
+Sellam, T., Das, D., \& Parikh, A. P. (2020). BLEURT: Learning robust metrics for text generation. \emph{ACL 2020}, 7881--7892. \url{https://doi.org/10.18653/v1/2020.acl-main.704}
+
+Shi, B., Brentari, D., Shakhnarovich, G., \& Livescu, K. (2022). Open-domain sign language translation learned from online video. \emph{EMNLP 2022}. \url{https://arxiv.org/abs/2205.12870}
+
+Tarr\'es, L., G\'allego, G. I., Duarte, A., Torres, J., \& Gir\'o-i-Nieto, X. (2023). Sign language translation from instructional videos. \emph{CVPR Workshops 2023}, 5625--5635. \url{https://arxiv.org/abs/2304.06371}
+
+Thomas, M., Fish, E., \& Bowden, R. (2025). SignBind-LLM: Multi-stage modality fusion for sign language translation. arXiv:2509.00030 (v4, 2026). \url{https://arxiv.org/abs/2509.00030}
+
+Traxler, C. B. (2000). The Stanford Achievement Test, 9th edition: National norming and performance standards for deaf and hard-of-hearing students. \emph{Journal of Deaf Studies and Deaf Education}, 5(4), 337--348. \url{https://doi.org/10.1093/deafed/5.4.337}
+
+Truong, K. N., Hayes, G. R., \& Abowd, G. D. (2006). Storyboarding: An empirical determination of best practices and effective guidelines. \emph{DIS 2006}, 12--21. \url{https://doi.org/10.1145/1142405.1142410}
+
+Uthus, D., Tanzer, G., \& Georg, M. (2023). YouTube-ASL: A large-scale, open-domain American Sign Language--English parallel corpus. \emph{NeurIPS 2023 Datasets and Benchmarks}. \url{https://arxiv.org/abs/2306.15162}
+
+Xue, L., Barua, A., Constant, N., Al-Rfou, R., Narang, S., Kale, M., Roberts, A., \& Raffel, C. (2022). ByT5: Towards a token-free future with pre-trained byte-to-byte models. \emph{TACL}, 10, 291--306. \url{https://doi.org/10.1162/tacl_a_00461}
+
+\endgroup
+
+\section*{Appendix A. Artifact index}
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xl@{}}
+\toprule
+\textbf{Artifact} & \textbf{Path at \code{final-report}} & \textbf{First produced}\\
+\midrule
+Datasheet & \code{deliverables/Project\_Proposal.pdf}, Appendix B & Week 4\\
+Governance plan & \code{deliverables/Project\_Proposal.pdf}, Appendix C & Week 4\\
+Stakeholder map & \code{deliverables/Project\_Proposal.pdf}, Appendix A & Week 3\\
+Specification & \code{deliverables/Development\_Contract.pdf}, Appendix A \todo{add this file to the repository before tagging} & Week 5\\
+Storyboards & \code{deliverables/Storyboard Presentation - Storyboards.pptx} & Weeks 5--6\\
+Experiment card & \code{deliverables/Architecture\_Seminar.pdf} & Week 7\\
+README & \code{README.md} & Week 8\\
+Environment file & \code{pyproject.toml}, \code{uv.lock}; \code{cluster/shubert/setup\_shubert\_env.sh} & Week 8\\
+Data manifest & \code{data/manifest.json}; revisions in \code{configs/config.yaml} & Week 8\\
+\code{MODEL\_CARD.md} & \code{deliverables/MODEL\_CARD.md} & Week 9\\
+\code{RELEASE\_PLAN.md} & \code{deliverables/RELEASE\_PLAN.md} & Week 10 (v0), file Week 14\\
+\code{MONITORING.md} & \code{deliverables/MONITORING.md} & Week 12 (discussed), file Week 14\\
+\code{THREAT\_MODEL.md} & \code{deliverables/THREAT\_MODEL.md} & Week 12 (discussed), file Week 14\\
+Results & \code{reports/final/results.md}, \code{reports/results.jsonl}, \code{reports/sports\_runs.csv}, \code{reports/research/final\_report.md} & Weeks 8--14\\
+\bottomrule
+\end{tabularx}}
+
+\section*{Appendix B. Contribution statement}
+
+These paragraphs follow the proposal's roles and the repository's commit history.
+
+\para{Brent Garey.} Data steward. Set up the repository, separated the classical and baseline models, and built the plug-in encoder and decoder design and the webcam demo with confidence and attention views. Ran the Sports baseline experiments across four pose estimators, the improved recipe and ablations, and the word-spotting study. Sections drafted: \todo{Brent to confirm}.
+
+\para{Paschal Corrigan.} Built the split, hashing, and training pipeline and logged the Week 8 baseline. Built the deep model: cluster preprocessing, the PyTorch port of SHuBERT, the fusion layer and ByT5 training, decoding, the full-data and Sports fine-tuning runs, and the evaluation scripts. Wrote model card v0. Sections drafted: \todo{Paschal to confirm}.
+
+\para{Ashley Wu.} Built the classical model (pose GRU encoder, GRU decoder with attention) and its integration into the training pipeline, documented and fixed the baseline code, and confirmed that it reproduces across platforms. Sections drafted: \todo{Ashley to confirm}.
+
+\para{Bhargav Singapuri.} Built feature extraction for the additional pose estimators, the Sports and Fitness dataset pipeline and its published release, and the desktop application with video input, camera selection, and pipeline review. Merged the team's branches into the final system and led contact with Northeastern's ASL community. Sections drafted: \todo{Bhargav to confirm}.
+
+\section*{Appendix C. Use of AI tools}
+
+\para{Claude and Claude Code (Anthropic)} were used to plan and write code (the data pipeline, demos, cluster job scripts, the SHuBERT port, training, decoding, and evaluation scripts), to run and interpret experiments, and to draft slides and earlier deliverables. For this report, Claude Code drafted and formatted sections from our documents and logs, wrote \code{final\_table.py}, and ran the BLEURT scoring, the rollback rehearsal, and the defense test on December 14. Model numbers come from our own runs, logged in \code{reports/}. \todo{Each member: add any other tool used, or delete this note}
+
+\end{document}

@@ -1,0 +1,30 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,tabularx,longtable,array,enumitem,amsmath,amssymb,xcolor,titlesec,caption}
+\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\titlespacing*{\section}{0pt}{9pt plus 2pt}{4pt}
+\setlength{\parskip}{2pt plus 1pt}\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{9pt}\setlength{\floatsep}{8pt}\setlength{\intextsep}{8pt}
+\setlength{\LTpre}{2pt}\setlength{\LTpost}{4pt}
+\captionsetup{font=footnotesize,skip=4pt}
+\emergencystretch=2em
+\newcommand{\para}[1]{\textbf{#1}}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\title{\vspace{-2em}Sign Language Translation Assistant:\\ASL-to-English Translation for a Sports and Fitness Setting\\[2pt]\large CS6170 Final Technical Report}
+\author{Ashley Wu, Brent Garey, Bhargav Singapuri, Paschal Corrigan\\[2pt]\small Repository: \url{https://github.com/kilpy/ASL-Live-Video-Translation}\quad Tag: \texttt{final-report}}
+\date{December 15, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent Many Deaf and hard-of-hearing people in the United States communicate in American Sign Language (ASL). Without an interpreter, talking with non-signers falls back on writing or on a relative who signs. We built a system that turns a video of one signed sentence into an English caption, for a non-signing reader who acts on it. Following our originator's scoping condition, it targets a Sports and Fitness setting and uses the How2Sign dataset (Duarte et al., 2021). On 315 validation sentences with three seeds, our deep model (frozen DINOv2 and SHuBERT features, fine-tuned ByT5) reached $\mathbf{10.58\pm0.44}$ \textbf{BLEU}, against $2.00\pm0.36$ for a pose-based baseline and 2.12 for repeating one fixed sentence. On the Storyboard B slice (143 sentences with a word outside the setting's training vocabulary), the deep model before Sports fine-tuning reached $8.42\pm0.51$ BLEU, against $1.93\pm0.33$ for the baseline. It passed our Week 7 target for BLEURT but not the one for confident errors: 3 of the 11 captions it was most sure of were wrong. Its quality also depends on who signs, from 4.4 to 21.1 BLEU across five signers. The system is a research prototype and should not replace an interpreter.
+\end{abstract}
+\clearpage
+\input{front}
+\input{results}
+\input{back}
+\end{document}
